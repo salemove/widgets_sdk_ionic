@@ -19,7 +19,7 @@ PODS:
   - GliaOpenTelemetry (1.0.8)
   - GliaWidgets (3.6.0):
     - GliaCoreSDK (= 2.6.16)
-  - GliaWidgetsIonic (3.5.8):
+  - GliaWidgetsIonic (3.6.0):
     - Capacitor
     - GliaWidgets (= 3.6.0)
   - IONCameraLib (2.0.0)
@@ -70,7 +70,7 @@ SPEC CHECKSUMS:
   GliaCoreSDK: eb677e37ddedcf9dabb6f5c52c5fdd2e60f16415
   GliaOpenTelemetry: 9c66a07da9b15a2e00a648e22728a3aa26c7d2d6
   GliaWidgets: 80a2168460a6df72142e5c05eb71e6ebc85553f7
-  GliaWidgetsIonic: d9b18e9b5f43c27f35d6f280289c0bff04cc3201
+  GliaWidgetsIonic: 8b519153278426b596a55423e76c65acd0976cd3
   IONCameraLib: 729cae576e1a952602ce750a9790b6dc7d7e2e95
   PhoenixChannelsClient: a0d3bfae034a98632d7f1e854a7a266de43911d1
   TwilioVoice: 9563c9ad71b9ab7bbad0b59b67cfe4be96c75d23
