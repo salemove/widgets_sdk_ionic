@@ -4,6 +4,39 @@ GliaWidgets SDK is a simple and customizable framework built on top of GliaSDK. 
 
 ## Changelog
 
+### 3.6.0
+> [!IMPORTANT]
+> Ionic Widgets SDK 3.6.0 no longer supports API keys: both site API keys and Service Credential API keys are removed. Remove `apiKey` and `authorizationMethod` from your `configure()` call before upgrading, or your TypeScript code won't compile.
+
+Updated underlying SDKs:
+- [Android Widgets SDK v3.6.0](#android-widgets-sdk-v360)
+- [iOS Widgets SDK v3.6.0](#ios-widgets-sdk-v360)
+
+##### Changed
+- Removed from the public API:
+  - `Configuration.apiKey`
+  - `Configuration.authorizationMethod`
+  - `ApiKey`
+  - `SiteApiKey`
+  - `UserApiKey`
+  - `AuthorizationMethod`
+
+#### Android Widgets SDK v3.6.0
+##### Changed
+- You configure the SDK with the site ID and region only, so your app no longer needs to contain an API key ID and secret.
+- Removed from the public API:
+  - `AuthorizationMethod`
+  - `SiteApiKey`
+  - `GliaWidgetsConfig.Builder.setAuthorizationMethod()`
+  - `GliaWidgetsConfig.Builder.setSiteApiKey()`
+  - `GliaWidgetsConfig.authorizationMethod`
+
+#### iOS Widgets SDK v3.6.0
+##### Changed
+- The SDK initializes with the site ID and environment only. The Service Credential API key ID and secret are no longer needed in the app.
+- Removed `Configuration.authorizationMethod`, the `authorizationMethod` parameter of `Configuration.init`, and the `Configuration.AuthorizationMethod` type.
+- Removed `GliaError.invalidSiteApiKeyCredentials`. Configuration failures are reported as `GliaError.internalError`.
+
 ### 3.5.8
 > [!IMPORTANT]
 > Ionic Widgets SDK 3.5.7 (bundling Android Widgets SDK 3.5.5) required Kotlin 2.2.0 or higher on Android and, in apps that use Jetpack Compose, `compileSdk` 37 and AGP 9.1.0. If your Android app does not build with 3.5.7, upgrade to 3.5.8.
