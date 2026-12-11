@@ -31,9 +31,6 @@ var capacitorGliaSdk = (function (exports, core) {
         async subscribeToPushNotificationTypes(options) {
             return GliaSdkIonicPlugin.subscribeToPushNotificationTypes(options);
         }
-        async presentEntryWidget() {
-            return GliaSdkIonicPlugin.presentEntryWidget();
-        }
         async showEntryWidget(options) {
             return GliaSdkIonicPlugin.showEntryWidget(options);
         }
@@ -41,40 +38,22 @@ var capacitorGliaSdk = (function (exports, core) {
             return GliaSdkIonicPlugin.hideEntryWidget();
         }
         async startChat(options) {
-            if (options) {
-                options.useOptions = true;
-            }
             return GliaSdkIonicPlugin.startChat(options);
         }
         async startAudio(options) {
-            if (options) {
-                options.useOptions = true;
-            }
             return GliaSdkIonicPlugin.startAudio(options);
         }
         async startVideo(options) {
-            if (options) {
-                options.useOptions = true;
-            }
             return GliaSdkIonicPlugin.startVideo(options);
-        }
-        async startSecureConversation() {
-            return GliaSdkIonicPlugin.startSecureConversation();
         }
         async startSecureMessaging(options) {
             return GliaSdkIonicPlugin.startSecureMessaging(options);
         }
-        async clearVisitorSession() {
-            return GliaSdkIonicPlugin.clearVisitorSession();
-        }
-        async listQueues() {
-            return GliaSdkIonicPlugin.listQueues();
+        async clearVisitorData() {
+            return GliaSdkIonicPlugin.clearVisitorData();
         }
         async getQueues() {
             return GliaSdkIonicPlugin.getQueues();
-        }
-        async showVisitorCodeViewController() {
-            return GliaSdkIonicPlugin.showVisitorCodeViewController();
         }
         async showVisitorCode() {
             return GliaSdkIonicPlugin.showVisitorCode();

@@ -7,13 +7,12 @@ import androidx.annotation.Nullable;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PluginCall;
-import com.glia.androidsdk.Glia;
 import com.glia.telemetry_lib.FrameworkNames;
 import com.glia.telemetry_lib.GliaTelemetry;
 import com.glia.telemetry_lib.GlobalAttribute;
 import com.glia.widgets.GliaWidgets;
 import com.glia.widgets.GliaWidgetsConfig;
-import com.glia.widgets.Regions;
+import com.glia.widgets.Region;
 import com.glia.widgets.authentication.Authentication;
 import com.glia.widgets.engagement.MediaType;
 import com.glia.widgets.entrywidget.EntryWidget;
@@ -29,8 +28,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 
 public class GliaSdk {
-
-    private List<String> configureQueueIds;
 
     private EntryWidget entryWidget;
 
@@ -59,7 +56,6 @@ public class GliaSdk {
         String siteId = call.getString("siteId");
         String region = call.getString("region");
         String companyName = call.getString("companyName");
-        JSArray queueIds = call.getArray("queueIds", new JSArray());
         String uiUnifiedConfig = call.getString("uiUnifiedConfig");
         String overrideLocale = call.getString("overrideLocale");
         visitorContextAssetId = call.getString("visitorContextAssetId");
@@ -82,7 +78,7 @@ public class GliaSdk {
 
         GliaWidgetsConfig.Builder gliaConfigBuilder = new GliaWidgetsConfig.Builder()
             .setSiteId(siteId)
-            .setRegion(Regions.fromString(region))
+            .setRegion(regionFromString(region))
             .setCompanyName(companyName)
             .setUiJsonRemoteConfig(uiUnifiedConfig)
             .setManualLocaleOverride(overrideLocale)
@@ -95,32 +91,16 @@ public class GliaSdk {
 
         GliaWidgets.init(
             gliaConfigBuilder.build(),
-            () -> {
-                configureQueueIds = jsArrayToArrayList(queueIds);
-
-                subscribeToUnreadMessageCount(call);
-            },
+            () -> subscribeToUnreadMessageCount(call),
             (exception) -> {
                 call.reject(exception.getMessage());
             }
         );
     }
 
-    @Deprecated
-    public void presentEntryWidget(PluginCall call, Activity activity) {
-        if (configureQueueIds == null) {
-            call.reject("SDK is not configured.");
-            return;
-        }
-        entryWidget = GliaWidgets.getEntryWidget(configureQueueIds);
-        entryWidget.show(activity);
-        call.resolve();
-    }
-
     public void showEntryWidget(PluginCall call, Activity activity) {
         try {
-            JSArray queueIds = call.getArray("queueIds", new JSArray());
-            entryWidget = GliaWidgets.getEntryWidget(jsArrayToArrayList(queueIds));
+            entryWidget = GliaWidgets.getEntryWidget(call.getString("queueId"));
             entryWidget.show(activity);
             call.resolve();
         } catch (Exception e) {
@@ -136,13 +116,8 @@ public class GliaSdk {
     }
 
     public void startChat(PluginCall call, Activity activity) {
-        List<String> queueIds = this.configureQueueIds;
-        boolean useOptions = call.getBoolean("useOptions", false);
-        if (useOptions) {
-            queueIds = jsArrayToArrayList(call.getArray("queueIds", new JSArray()));
-        }
         try {
-            EngagementLauncher engagementLauncher = GliaWidgets.getEngagementLauncher(queueIds);
+            EngagementLauncher engagementLauncher = GliaWidgets.getEngagementLauncher(call.getString("queueId"));
             String visitorContextAssetId = this.visitorContextAssetId;
             if (visitorContextAssetId != null && !visitorContextAssetId.isEmpty()) {
                 engagementLauncher.startChat(activity, visitorContextAssetId);
@@ -156,13 +131,8 @@ public class GliaSdk {
     }
 
     public void startAudio(PluginCall call, Activity activity) {
-        List<String> queueIds = this.configureQueueIds;
-        boolean useOptions = call.getBoolean("useOptions", false);
-        if (useOptions) {
-            queueIds = jsArrayToArrayList(call.getArray("queueIds", new JSArray()));
-        }
         try {
-            EngagementLauncher engagementLauncher = GliaWidgets.getEngagementLauncher(queueIds);
+            EngagementLauncher engagementLauncher = GliaWidgets.getEngagementLauncher(call.getString("queueId"));
             String visitorContextAssetId = this.visitorContextAssetId;
             if (visitorContextAssetId != null && !visitorContextAssetId.isEmpty()) {
                 engagementLauncher.startAudioCall(activity, visitorContextAssetId);
@@ -176,13 +146,8 @@ public class GliaSdk {
     }
 
     public void startVideo(PluginCall call, Activity activity) {
-        List<String> queueIds = this.configureQueueIds;
-        boolean useOptions = call.getBoolean("useOptions", false);
-        if (useOptions) {
-            queueIds = jsArrayToArrayList(call.getArray("queueIds", new JSArray()));
-        }
         try {
-            EngagementLauncher engagementLauncher = GliaWidgets.getEngagementLauncher(queueIds);
+            EngagementLauncher engagementLauncher = GliaWidgets.getEngagementLauncher(call.getString("queueId"));
             String visitorContextAssetId = this.visitorContextAssetId;
             if (visitorContextAssetId != null && !visitorContextAssetId.isEmpty()) {
                 engagementLauncher.startVideoCall(activity, visitorContextAssetId);
@@ -195,26 +160,9 @@ public class GliaSdk {
         }
     }
 
-    public void startSecureConversation(PluginCall call, Activity activity) {
-        List<String> queueIds = this.configureQueueIds;
-        try {
-            EngagementLauncher engagementLauncher = GliaWidgets.getEngagementLauncher(queueIds);
-            String visitorContextAssetId = this.visitorContextAssetId;
-            if (visitorContextAssetId != null && !visitorContextAssetId.isEmpty()) {
-                engagementLauncher.startSecureMessaging(activity, visitorContextAssetId);
-            } else {
-                engagementLauncher.startSecureMessaging(activity);
-            }
-            call.resolve();
-        } catch (Exception e) {
-            call.reject("Could not start secure conversation. Error='" + e.getMessage() + "'");
-        }
-    }
-
     public void startSecureMessaging(PluginCall call, Activity activity) {
         try {
-            List<String> queueIds = jsArrayToArrayList(call.getArray("queueIds", new JSArray()));
-            EngagementLauncher engagementLauncher = GliaWidgets.getEngagementLauncher(queueIds);
+            EngagementLauncher engagementLauncher = GliaWidgets.getEngagementLauncher(call.getString("queueId"));
             String visitorContextAssetId = this.visitorContextAssetId;
             if (visitorContextAssetId != null && !visitorContextAssetId.isEmpty()) {
                 engagementLauncher.startSecureMessaging(activity, visitorContextAssetId);
@@ -227,36 +175,9 @@ public class GliaSdk {
         }
     }
 
-    public void clearVisitorSession(PluginCall call) {
-        GliaWidgets.clearVisitorSession();
+    public void clearVisitorData(PluginCall call) {
+        GliaWidgets.clearVisitorData();
         call.resolve();
-    }
-
-    @Deprecated
-    public void listQueues(PluginCall call) {
-        Glia.getQueues((response, exception) -> {
-            if (exception != null) {
-                String message = exception != null ? exception.getMessage() : "listQueues failed";
-                call.reject(message);
-            } else {
-                if (response == null) {
-                    call.resolve();
-                } else {
-                    JSObject jsObject = new JSObject();
-                    for (int i = 0; i < response.length; i++) {
-                        JSObject child = new JSObject();
-                        child.put("name", response[i].getName());
-                        child.put("is_default", response[i].isDefault());
-                        child.put("status", response[i].getState().getStatus());
-                        child.put("media", response[i].getState().getMedias());
-
-                        jsObject.put(response[i].getId(), child);
-                    }
-
-                    call.resolve(jsObject);
-                }
-            }
-        });
     }
 
     public void getQueues(PluginCall call) {
@@ -472,6 +393,19 @@ public class GliaSdk {
             call.resolve();
         } catch (Exception e) {
             call.reject("SUBSCRIPTION_ERROR", "Failed to subscribe to unread message count: " + e.getMessage(), e);
+        }
+    }
+
+    // Widgets SDK 4.0.0 removed the public string Region parser; map region strings
+    // the same way the SDK did ("us"/"eu", anything else is a custom domain).
+    private static Region regionFromString(String region) {
+        switch (region.toLowerCase()) {
+            case "us":
+                return Region.US.INSTANCE;
+            case "eu":
+                return Region.EU.INSTANCE;
+            default:
+                return new Region.Custom(region);
         }
     }
 
