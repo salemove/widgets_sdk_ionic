@@ -14,7 +14,8 @@
     "ios/Sources",
     "ios/Tests",
     "Package.swift",
-    "GliaWidgetsIonic.podspec"
+    "GliaWidgetsIonic.podspec",
+    "SalemoveWidgetsSdkIonic.podspec"
   ],
   "author": "Glia",
   "license": "MIT",
@@ -68,7 +69,7 @@
     "typescript": "~4.1.5"
   },
   "peerDependencies": {
-    "@capacitor/core": ">=6.0.0"
+    "@capacitor/core": ">=8.0.0"
   },
   "prettier": "@ionic/prettier-config",
   "swiftlint": "@ionic/swiftlint-config",

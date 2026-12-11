@@ -1,5 +1,5 @@
 import XCTest
 
-@testable import GliaSdkPlugin
+@testable import GliaWidgetsIonic
 
 class GliaSdkTests: XCTestCase {}

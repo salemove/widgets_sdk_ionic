@@ -1,18 +1,5 @@
-require 'json'
-
-package = JSON.parse(File.read(File.join(__dir__, 'package.json')))
-
-Pod::Spec.new do |s|
-  s.name = 'GliaWidgetsIonic'
-  s.version = package['version']
-  s.summary = package['description']
-  s.license = package['license']
-  s.homepage = package['repository']['url']
-  s.author = package['author']
-  s.source = { :git => package['repository']['url'], :tag => s.version.to_s }
-  s.source_files = 'ios/Sources/**/*.{swift,h,m,c,cc,mm,cpp}'
-  s.ios.deployment_target  = '15.1'
-  s.dependency 'Capacitor'
-  s.dependency 'GliaWidgets', '3.6.0'
-  s.swift_version = '5.1'
-end
+# GliaWidgets is no longer published to CocoaPods, so this plugin ships through Swift Package Manager only
+# (see Package.swift). The podspec stays so that a CocoaPods app fails with a clear message.
+raise 'GliaWidgetsIonic supports only Swift Package Manager. In the iOS app, set IPHONEOS_DEPLOYMENT_TARGET ' \
+      'to 16.0 or later for both the Xcode project and the App target, then migrate the app with ' \
+      '`npx cap spm-migration-assistant`'

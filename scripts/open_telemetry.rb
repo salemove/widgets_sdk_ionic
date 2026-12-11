@@ -1,15 +1,3 @@
-def open_telemetry_force_dynamic_linkage(installer)
-    dynamic_frameworks = [
-        'OpenTelemetry-Swift-Sdk',
-        'OpenTelemetry-Swift-Api',
-        'OpenTelemetry-Swift-Protocol-Exporter-Http',
-        'OpenTelemetry-Swift-SdkResourceExtension'
-    ]
-    installer.pod_targets.each do |pod|
-        if dynamic_frameworks.include?(pod.name)
-            def pod.build_type;
-                Pod::BuildType.dynamic_framework
-            end
-        end
-    end
-end
+# Deprecated: GliaOpenTelemetry ships inside the GliaWidgets Swift package, so there are no OpenTelemetry pods to relink.
+# Kept so that existing Podfiles still load and `pod install` reaches the podspec's SPM-only message.
+def open_telemetry_force_dynamic_linkage(installer); end

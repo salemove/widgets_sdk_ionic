@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Generate PR bot token
         id: app-token
@@ -26,34 +26,14 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
-        with:
-          node-version: '22.x'
-          check-latest: true
-          registry-url: 'https://npm.pkg.github.com'
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94  # v1.336.0
-        with:
-          ruby-version: 3.2
-          bundler-cache: true
-          working-directory: example-app
-
       - name: Update Glia iOS Widgets SDK version
-        run: sed -i '' "s/s.dependency 'GliaWidgets', '.*'/s.dependency 'GliaWidgets', '${{ github.event.inputs.version }}'/" GliaWidgetsIonic.podspec
-
-      - name: Install dependencies
-        run: |-
-          npm install
-          cd example-app
-          npm install
-
-      - name: Update iOS pods
+        env:
+          VERSION: ${{ github.event.inputs.version }}
         run: |
-          cd example-app
-          bundle install
-          cd ios/App
-          bundle exec pod update GliaWidgets
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "Invalid version: $VERSION"; exit 1; }
+          git ls-remote --exit-code --tags https://github.com/salemove/ios-sdk-widgets "refs/tags/$VERSION"
+          sed -i 's|\(salemove/ios-sdk-widgets", exact: "\)[^"]*"|\1'"$VERSION"'"|' Package.swift
+          grep -qF 'salemove/ios-sdk-widgets", exact: "'"$VERSION"'"' Package.swift
 
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676  # v7.0.11

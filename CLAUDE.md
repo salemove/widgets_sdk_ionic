@@ -42,7 +42,7 @@ Three layers. TypeScript is the public surface; both native layers are thin wrap
 
 ```
 src/                          TypeScript API + Capacitor bridge
-ios/Sources/GliaSdkPlugin/    Swift (GliaWidgets pod)
+ios/Sources/GliaSdkPlugin/    Swift (GliaWidgets Swift package)
 android/src/main/java/        Java (com.glia:android-widgets)
 example-app/                  Vite test app, not published
 ```
@@ -64,11 +64,12 @@ Key non-obvious transforms in `glia-sdk.ts`:
 
 All UIKit calls in `GliaSdk.swift` must be dispatched to `DispatchQueue.main.async`.
 
-The iOS dependency version is declared in **two places that must be kept in sync**:
-- `GliaWidgetsIonic.podspec` — `s.dependency 'GliaWidgets', '<version>'`
-- `Package.swift` — `.package(url: "...", exact: "<version>")`
-
-After bumping the podspec version, run `bundle exec pod update GliaWidgets` from `example-app/ios/App` to update the lock file.
+**iOS ships through Swift Package Manager only.** GliaWidgets is no longer published to CocoaPods, so `Package.swift` is the only place that declares the iOS dependency (`.package(url: "https://github.com/salemove/ios-sdk-widgets", exact: "<version>")`). Notes on the setup:
+- `GliaWidgetsIonic.podspec` declares no pod and only raises an SPM-only message, so a CocoaPods app fails with clear guidance. Capacitor names the pod after the app's npm dependency key, so `SalemoveWidgetsSdkIonic.podspec` (for `@salemove/widgets_sdk_ionic`) loads it and raises the same message.
+- The Swift target, and therefore the module, is named `GliaWidgetsIonic` (sources stay in `ios/Sources/GliaSdkPlugin/`), so apps keep `import GliaWidgetsIonic` for `Glia.initialize()`, as under CocoaPods.
+- Capacitor makes the app's `CapApp-SPM` depend on a product named after the app's npm dependency key (`fixName` in `@capacitor/cli`), and SwiftPM needs that product to exist; the package name does not matter. `Package.swift` therefore ships two products for the one target: `GliaWidgetsIonic` for the `glia-widgets-ionic` key (the example app) and `SalemoveWidgetsSdkIonic` for the published name `@salemove/widgets_sdk_ionic`. Never rename or remove either.
+- `capacitor-swift-pm` is required `from: "8.0.0"`, Capacitor's plugin convention (8.x only). On `cap sync`, Capacitor rewrites a plugin's `from:` to the app's Capacitor major when the majors differ. Never use a branch: `cap sync` does not rewrite it, and it overrides the app's Capacitor version.
+- The platform is `.iOS(.v16)`. Capacitor writes the app's `CapApp-SPM` platform from only the major part of the first `IPHONEOS_DEPLOYMENT_TARGET` in `project.pbxproj` (the project-level setting), as it is when `npx cap spm-migration-assistant` or `cap sync` runs. So 15.x becomes iOS 15.0. SwiftPM rejects a dependency with a higher minimum (GliaWidgets requires 15.1). Apps therefore set `IPHONEOS_DEPLOYMENT_TARGET` to 16.0 for both the project and the App target before they migrate or sync. Xcode's Minimum Deployments field changes only the target's setting. Declaring 16.0 makes SwiftPM's error name that version.
 
 ### Android (`android/src/main/java/com/glia/widgets/ionic/`)
 
@@ -91,16 +92,11 @@ export const environment = {
 
 After creating it: `npm run build` (root) → `cd example-app && npm install --legacy-peer-deps && npm run build && npx cap sync`.
 
-**iOS pod operations must use `bundle exec`** — always run `bundle exec pod install` / `bundle exec pod update` from inside `example-app/`, never bare `pod`. The `Gemfile` pins CocoaPods, xcodeproj, and activesupport to versions known to work; bare `pod` silently picks up whatever is installed globally.
+**The iOS example app uses SPM, not CocoaPods.** Open `example-app/ios/App/App.xcodeproj`; there is no workspace, `Podfile` or `Gemfile`. The App target depends on the local `ios/App/CapApp-SPM` package, which `npx cap sync ios` regenerates from the installed plugins, so never edit its `Package.swift`. Its `Package.resolved` is gitignored: the Glia dependencies are pinned exactly in the root `Package.swift`, and third-party plugin dependencies resolve within the ranges their plugins declare. Xcode embeds the Glia frameworks itself: no linkage hooks are needed.
 
 ### Ruby Podfile scripts (`scripts/`)
 
-The root `scripts/` directory contains two Ruby helpers that are sourced by the example app's `Podfile`:
-
-- `glia_sdk_linkage_hook.rb` — forces `GliaWidgets`, `GliaCoreSDK`, `GliaCoreDependency`, `GliaOpenTelemetry`, `PhoenixChannelsClient`, `TwilioVoice`, and `WebRTC-lib` to build as dynamic frameworks.
-- `open_telemetry.rb` — forces the four `OpenTelemetry-Swift-*` pods to build as dynamic frameworks.
-
-These exist because CocoaPods would otherwise build some of these as static libraries, which breaks at link time. If iOS builds fail with unusual linker errors after a pod update, check whether a new transitive dependency also needs to be added to one of these lists.
+`glia_sdk_linkage_hook.rb` (`glia_sdk_force_dynamic_linkage`) and `open_telemetry.rb` (`open_telemetry_force_dynamic_linkage`) are deprecated no-ops. They used to force the Glia and OpenTelemetry pods to link dynamically. There are no such pods any more, but integrator Podfiles may still `require` the scripts, and they must keep loading so that `pod install` reaches the podspec's SPM-only message.
 
 ## Adding a new public API method
 

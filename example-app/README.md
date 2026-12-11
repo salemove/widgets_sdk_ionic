@@ -40,7 +40,8 @@ To run the provided example application, complete the following steps:
 10. Open the Android project (`widgets_sdk_ionic/example-app/android`) in Android Studio:
     - Sync the project with Gradle.
     - Run the Android app.
-11. Open the iOS project (`widgets_sdk_ionic/example-app/ios`) in Xcode:
+11. Open the iOS project (`widgets_sdk_ionic/example-app/ios/App/App.xcodeproj`) in Xcode. The iOS app uses Swift Package Manager (no CocoaPods or workspace), because the plugin ships only through SPM, and its deployment target is iOS 16.0, the minimum for the plugin:
+    - Wait for Xcode to resolve the Swift packages.
     - Run the iOS app.
 
 ### How to use environment variables?

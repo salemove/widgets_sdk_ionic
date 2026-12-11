@@ -1,18 +1,3 @@
-def glia_sdk_force_dynamic_linkage(installer)
-    dynamic_frameworks = [
-      'GliaWidgets',
-      'GliaCoreSDK', 
-      'GliaCoreDependency', 
-      'GliaOpenTelemetry', 
-      'PhoenixChannelsClient', 
-      'TwilioVoice', 
-      'WebRTC-lib'
-    ]
-    installer.pod_targets.each do |pod|
-        if dynamic_frameworks.include?(pod.name)
-            def pod.build_type;
-                Pod::BuildType.dynamic_framework
-            end
-        end
-    end
-end
+# Deprecated: GliaWidgets ships through Swift Package Manager only, so there are no Glia pods to relink.
+# Kept so that existing Podfiles still load and `pod install` reaches the podspec's SPM-only message.
+def glia_sdk_force_dynamic_linkage(installer); end

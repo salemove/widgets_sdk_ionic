@@ -82,17 +82,20 @@ jobs:
           check-latest: true
           registry-url: 'https://npm.pkg.github.com'
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94  # v1.336.0
-        with:
-          ruby-version: 3.2
-          bundler-cache: true
-          working-directory: example-app
-
       - name: Set up Xcode
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90  # v1.7.0
         with:
           xcode-version: '16.4'
+
+      # Capacitor links the product and pod named after the app's npm key, so both names must keep working:
+      # GliaWidgetsIonic (glia-widgets-ionic) and SalemoveWidgetsSdkIonic (@salemove/widgets_sdk_ionic).
+      - name: Check iOS package and podspec names
+        run: |
+          swift package dump-package | jq -e '[.products[].name] | index("GliaWidgetsIonic") and index("SalemoveWidgetsSdkIonic")'
+          for podspec in GliaWidgetsIonic.podspec SalemoveWidgetsSdkIonic.podspec; do
+            out=$(ruby -e "load '$podspec'" 2>&1) && { echo "$podspec must raise the SPM-only message"; exit 1; }
+            grep -q 'supports only Swift Package Manager' <<< "$out"
+          done
 
       - name: Install dependencies
         run: |-
@@ -116,7 +119,6 @@ jobs:
           npm run build
           cd example-app
           npm run build
-          bundle install
           npx cap sync ios
 
       - name: Run iOS Build
@@ -142,7 +144,7 @@ jobs:
           echo "✅ Using Device ID: $DEVICE_ID"
 
           # 5. Run the build
-          xcodebuild -workspace App.xcworkspace \
+          xcodebuild -project App.xcodeproj \
           -scheme App \
           -sdk iphonesimulator \
           -destination "id=$DEVICE_ID" \

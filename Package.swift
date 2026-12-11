@@ -3,19 +3,25 @@ import PackageDescription
 
 let package = Package(
     name: "GliaWidgetsIonic",
-    platforms: [.iOS("15.5")],
+    platforms: [.iOS(.v16)],
+    // Capacitor names the product it links after the app's npm dependency key:
+    // `glia-widgets-ionic` gives GliaWidgetsIonic, `@salemove/widgets_sdk_ionic` gives SalemoveWidgetsSdkIonic.
     products: [
         .library(
             name: "GliaWidgetsIonic",
-            targets: ["GliaSdkPlugin"])
+            targets: ["GliaWidgetsIonic"]),
+        .library(
+            name: "SalemoveWidgetsSdkIonic",
+            targets: ["GliaWidgetsIonic"])
     ],
     dependencies: [
-        .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", branch: "main"),
+        .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", from: "8.0.0"),
         .package(url: "https://github.com/salemove/ios-sdk-widgets", exact: "3.6.0")
     ],
     targets: [
+        // Named after the product so that apps keep `import GliaWidgetsIonic`, the module name CocoaPods used.
         .target(
-            name: "GliaSdkPlugin",
+            name: "GliaWidgetsIonic",
             dependencies: [
                 .product(name: "GliaWidgets", package: "ios-sdk-widgets"),
                 .product(name: "Capacitor", package: "capacitor-swift-pm"),
@@ -24,7 +30,7 @@ let package = Package(
             path: "ios/Sources/GliaSdkPlugin"),
         .testTarget(
             name: "GliaSdkPluginTests",
-            dependencies: ["GliaSdkPlugin"],
+            dependencies: ["GliaWidgetsIonic"],
             path: "ios/Tests/GliaSdkPluginTests")
     ]
 )
