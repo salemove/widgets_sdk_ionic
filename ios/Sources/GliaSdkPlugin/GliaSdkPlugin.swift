@@ -9,23 +9,19 @@ public class GliaSdkPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "GliaSdk"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "configure", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "presentEntryWidget", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "showEntryWidget", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hideEntryWidget", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startChat", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startAudio", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startVideo", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "clearVisitorSession", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "listQueues", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clearVisitorData", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getQueues", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "authenticate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "deauthenticate", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "isAuthenticated", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "isAuthenticatedInternal", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "refreshAuthentication", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "showVisitorCodeViewController", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "showVisitorCode", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hideVisitorCode", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "startSecureConversation", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startSecureMessaging", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pauseLiveObservation", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "resumeLiveObservation", returnType: CAPPluginReturnPromise),
@@ -51,10 +47,6 @@ public class GliaSdkPlugin: CAPPlugin, CAPBridgedPlugin {
         implementation.configure(call)
     }
 
-    @objc func presentEntryWidget(_ call: CAPPluginCall) {
-        implementation.showEntryWidget(call)
-    }
-
     @objc func showEntryWidget(_ call: CAPPluginCall) {
         implementation.showEntryWidget(call)
     }
@@ -75,12 +67,8 @@ public class GliaSdkPlugin: CAPPlugin, CAPBridgedPlugin {
         implementation.startVideo(call)
     }
 
-    @objc func clearVisitorSession(_ call: CAPPluginCall) {
-        implementation.clearVisitorSession(call)
-    }
-
-    @objc func listQueues(_ call: CAPPluginCall) {
-        implementation.getQueues(call)
+    @objc func clearVisitorData(_ call: CAPPluginCall) {
+        implementation.clearVisitorData(call)
     }
 
     @objc func getQueues(_ call: CAPPluginCall) {
@@ -95,16 +83,12 @@ public class GliaSdkPlugin: CAPPlugin, CAPBridgedPlugin {
         implementation.deauthenticate(call)
     }
 
-    @objc func isAuthenticated(_ call: CAPPluginCall) {
+    @objc func isAuthenticatedInternal(_ call: CAPPluginCall) {
         implementation.isAuthenticated(call)
     }
 
     @objc func refreshAuthentication(_ call: CAPPluginCall) {
         implementation.refreshAuthentication(call)
-    }
-
-    @objc func showVisitorCodeViewController(_ call: CAPPluginCall) {
-        implementation.showVisitorCode(call)
     }
 
     @objc func showVisitorCode(_ call: CAPPluginCall) {
@@ -113,10 +97,6 @@ public class GliaSdkPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func hideVisitorCode(_ call: CAPPluginCall) {
         implementation.hideVisitorCode(call)
-    }
-
-    @objc func startSecureConversation(_ call: CAPPluginCall) {
-        implementation.startSecureMessaging(call)
     }
 
     @objc func startSecureMessaging(_ call: CAPPluginCall) {

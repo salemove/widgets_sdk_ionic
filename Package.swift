@@ -16,7 +16,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", from: "8.0.0"),
-        .package(url: "https://github.com/salemove/ios-sdk-widgets", exact: "3.6.0")
+        .package(url: "https://github.com/salemove/ios-sdk-widgets", exact: "4.0.0")
     ],
     targets: [
         // Named after the product so that apps keep `import GliaWidgetsIonic`, the module name CocoaPods used.

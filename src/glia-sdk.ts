@@ -54,11 +54,7 @@ export class GliaSdkImpl implements GliaSdk {
     return GliaSdkIonicPlugin.subscribeToPushNotificationTypes(options);
   }
 
-  async presentEntryWidget(): Promise<void> {
-    return GliaSdkIonicPlugin.presentEntryWidget();
-  }
-
-  async showEntryWidget(options: { queueIds?: string[] }): Promise<void> {
+  async showEntryWidget(options?: { queueId?: string }): Promise<void> {
     return GliaSdkIonicPlugin.showEntryWidget(options);
   }
 
@@ -66,49 +62,28 @@ export class GliaSdkImpl implements GliaSdk {
     return GliaSdkIonicPlugin.hideEntryWidget();
   }
 
-  async startChat(options?: { queueIds?: string[]; useOptions?: boolean }): Promise<void> {
-    if (options) {
-      options.useOptions = true;
-    }
+  async startChat(options?: { queueId?: string }): Promise<void> {
     return GliaSdkIonicPlugin.startChat(options);
   }
 
-  async startAudio(options?: { queueIds?: string[]; useOptions?: boolean }): Promise<void> {
-    if (options) {
-      options.useOptions = true;
-    }
+  async startAudio(options?: { queueId?: string }): Promise<void> {
     return GliaSdkIonicPlugin.startAudio(options);
   }
 
-  async startVideo(options?: { queueIds?: string[]; useOptions?: boolean }): Promise<void> {
-    if (options) {
-      options.useOptions = true;
-    }
+  async startVideo(options?: { queueId?: string }): Promise<void> {
     return GliaSdkIonicPlugin.startVideo(options);
   }
 
-  async startSecureConversation(): Promise<void> {
-    return GliaSdkIonicPlugin.startSecureConversation();
-  }
-
-  async startSecureMessaging(options: { queueIds?: string[] }): Promise<void> {
+  async startSecureMessaging(options?: { queueId?: string }): Promise<void> {
     return GliaSdkIonicPlugin.startSecureMessaging(options);
   }
 
-  async clearVisitorSession(): Promise<void> {
-    return GliaSdkIonicPlugin.clearVisitorSession();
-  }
-
-  async listQueues(): Promise<any> {
-    return GliaSdkIonicPlugin.listQueues();
+  async clearVisitorData(): Promise<void> {
+    return GliaSdkIonicPlugin.clearVisitorData();
   }
 
   async getQueues(): Promise<Queues> {
     return GliaSdkIonicPlugin.getQueues();
-  }
-
-  async showVisitorCodeViewController(): Promise<void> {
-    return GliaSdkIonicPlugin.showVisitorCodeViewController();
   }
 
   async showVisitorCode(): Promise<void> {

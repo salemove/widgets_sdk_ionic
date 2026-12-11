@@ -2,13 +2,13 @@ import { GliaSdk, PushNotificationsIOS, PushNotificationType } from 'glia-widget
 import { environment } from '../environments/environment.ts'
 import uiThemeConfig from '../config/unified_config.json';
 
-window.configure = (suppressPushNotificationsPermissionRequest) => {
-    const queueIdInputValue = document.getElementById("queueIdInput").value;
+// An empty field means the default queue.
+const selectedQueueId = () => document.getElementById("queueIdInput").value || undefined;
 
+window.configure = (suppressPushNotificationsPermissionRequest) => {
     GliaSdk.configure({
         siteId: environment.IONIC_SITE_ID,
         region: environment.IONIC_REGION,
-        queueIds: [queueIdInputValue],
         pushNotifications: PushNotificationsIOS.SANDBOX,
         companyName: environment.IONIC_COMPANY_NAME,
         overrideLocale: environment.IONIC_LOCALE,
@@ -60,14 +60,9 @@ window.unsubscribeFromPushNotifications = () => {
         });
 }
 
-window.presentEntryWidget = () => {
-    GliaSdk.presentEntryWidget();
-}
-
 window.showEntryWidget = () => {
-    const queueIdInputValue = document.getElementById("queueIdInput").value;
     GliaSdk.showEntryWidget({
-        queueIds: [queueIdInputValue],
+        queueId: selectedQueueId(),
     });
 }
 
@@ -79,10 +74,9 @@ window.startChat = () => {
     GliaSdk.startChat();
 }
 
-window.startChatWithIds = () => {
-    const queueIdInputValue = document.getElementById("queueIdInput").value;
+window.startChatWithQueueId = () => {
     GliaSdk.startChat({
-        queueIds: [queueIdInputValue],
+        queueId: selectedQueueId(),
     });
 }
 
@@ -90,10 +84,9 @@ window.startAudio = () => {
     GliaSdk.startAudio();
 }
 
-window.startAudioWithIds = () => {
-    const queueIdInputValue = document.getElementById("queueIdInput").value;
+window.startAudioWithQueueId = () => {
     GliaSdk.startAudio({
-        queueIds: [queueIdInputValue],
+        queueId: selectedQueueId(),
     });
 }
 
@@ -101,17 +94,15 @@ window.startVideo = () => {
     GliaSdk.startVideo();
 }
 
-window.startVideoWithIds = () => {
-    const queueIdInputValue = document.getElementById("queueIdInput").value;
+window.startVideoWithQueueId = () => {
     GliaSdk.startVideo({
-        queueIds: [queueIdInputValue],
+        queueId: selectedQueueId(),
     });
 }
 
 window.startSecureMessaging = () => {
-    const queueIdInputValue = document.getElementById("queueIdInput").value;
     GliaSdk.startSecureMessaging({
-        queueIds: [queueIdInputValue],
+        queueId: selectedQueueId(),
     })
 }
 
@@ -119,21 +110,8 @@ window.endEngagement = () => {
     GliaSdk.endEngagement();
 }
 
-window.clearVisitorSession = () => {
-    GliaSdk.clearVisitorSession();
-}
-
-window.listQueues = () => {
-    GliaSdk.listQueues()
-        .then((queues) => {
-            const formattedResposne = 'List queues:' + JSON.stringify(queues, null, 2); 
-            console.log(formattedResposne);
-            alert(formattedResposne);
-        })
-        .catch((error) => {
-            console.error('Error list queues: ' + error);
-            alert('Error list queues: ' + error);
-        });
+window.clearVisitorData = () => {
+    GliaSdk.clearVisitorData();
 }
 
 window.getQueues = () => {
@@ -244,16 +222,12 @@ window.refreshAuthentication = () => {
         });
 }
 
-window.showVisitorCodeViewController = () => {
-    GliaSdk.showVisitorCodeViewController()
+window.showVisitorCode = () => {
+    GliaSdk.showVisitorCode()
 }
 
 window.hideVisitorCode = () => {
     GliaSdk.hideVisitorCode()
-}
-
-window.startSecureConversation = () => {
-    GliaSdk.startSecureConversation()
 }
 
 window.resumeLiveObservation = () => {

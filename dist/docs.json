@@ -47,28 +47,13 @@
         "slug": "subscribetopushnotificationtypes"
       },
       {
-        "name": "presentEntryWidget",
-        "signature": "() => Promise<void>",
-        "parameters": [],
-        "returns": "Promise<void>",
-        "tags": [
-          {
-            "name": "deprecated",
-            "text": "Use showEntryWidget() instead.\nShows Entry Widget."
-          }
-        ],
-        "docs": "",
-        "complexTypes": [],
-        "slug": "presententrywidget"
-      },
-      {
         "name": "showEntryWidget",
-        "signature": "(options: { queueIds?: string[]; }) => Promise<void>",
+        "signature": "(options?: { queueId?: string | undefined; } | undefined) => Promise<void>",
         "parameters": [
           {
             "name": "options",
             "docs": "",
-            "type": "{ queueIds?: string[] | undefined; }"
+            "type": "{ queueId?: string | undefined; } | undefined"
           }
         ],
         "returns": "Promise<void>",
@@ -89,12 +74,12 @@
       },
       {
         "name": "startChat",
-        "signature": "(options?: { queueIds?: string[] | undefined; } | undefined) => Promise<void>",
+        "signature": "(options?: { queueId?: string | undefined; } | undefined) => Promise<void>",
         "parameters": [
           {
             "name": "options",
             "docs": "",
-            "type": "{ queueIds?: string[] | undefined; } | undefined"
+            "type": "{ queueId?: string | undefined; } | undefined"
           }
         ],
         "returns": "Promise<void>",
@@ -105,12 +90,12 @@
       },
       {
         "name": "startAudio",
-        "signature": "(options?: { queueIds?: string[] | undefined; } | undefined) => Promise<void>",
+        "signature": "(options?: { queueId?: string | undefined; } | undefined) => Promise<void>",
         "parameters": [
           {
             "name": "options",
             "docs": "",
-            "type": "{ queueIds?: string[] | undefined; } | undefined"
+            "type": "{ queueId?: string | undefined; } | undefined"
           }
         ],
         "returns": "Promise<void>",
@@ -121,12 +106,12 @@
       },
       {
         "name": "startVideo",
-        "signature": "(options?: { queueIds?: string[] | undefined; } | undefined) => Promise<void>",
+        "signature": "(options?: { queueId?: string | undefined; } | undefined) => Promise<void>",
         "parameters": [
           {
             "name": "options",
             "docs": "",
-            "type": "{ queueIds?: string[] | undefined; } | undefined"
+            "type": "{ queueId?: string | undefined; } | undefined"
           }
         ],
         "returns": "Promise<void>",
@@ -136,28 +121,13 @@
         "slug": "startvideo"
       },
       {
-        "name": "startSecureConversation",
-        "signature": "() => Promise<void>",
-        "parameters": [],
-        "returns": "Promise<void>",
-        "tags": [
-          {
-            "name": "deprecated",
-            "text": "Use `startSecureMessaging` instead.\nStarts a Secure Conversation flow.\nNote that Secure Conversation requires visitor authentication."
-          }
-        ],
-        "docs": "",
-        "complexTypes": [],
-        "slug": "startsecureconversation"
-      },
-      {
         "name": "startSecureMessaging",
-        "signature": "(options: { queueIds?: string[]; }) => Promise<void>",
+        "signature": "(options?: { queueId?: string | undefined; } | undefined) => Promise<void>",
         "parameters": [
           {
             "name": "options",
             "docs": "",
-            "type": "{ queueIds?: string[] | undefined; }"
+            "type": "{ queueId?: string | undefined; } | undefined"
           }
         ],
         "returns": "Promise<void>",
@@ -167,29 +137,14 @@
         "slug": "startsecuremessaging"
       },
       {
-        "name": "clearVisitorSession",
+        "name": "clearVisitorData",
         "signature": "() => Promise<void>",
         "parameters": [],
         "returns": "Promise<void>",
         "tags": [],
-        "docs": "Clears current Glia SDK session, and also resets the visitor ID and their local data.\nEnds ongoing engagement (if any).",
+        "docs": "Clears everything the SDK knows about the current visitor and starts over with a new anonymous one.\nLeaves the queue or ends the ongoing engagement without a survey, and de-authenticates the visitor.",
         "complexTypes": [],
-        "slug": "clearvisitorsession"
-      },
-      {
-        "name": "listQueues",
-        "signature": "() => Promise<any>",
-        "parameters": [],
-        "returns": "Promise<any>",
-        "tags": [
-          {
-            "name": "deprecated",
-            "text": "Use getQueues() instead.\nFetches all queues with its info for current site."
-          }
-        ],
-        "docs": "",
-        "complexTypes": [],
-        "slug": "listqueues"
+        "slug": "clearvisitordata"
       },
       {
         "name": "getQueues",
@@ -207,21 +162,6 @@
           "Queues"
         ],
         "slug": "getqueues"
-      },
-      {
-        "name": "showVisitorCodeViewController",
-        "signature": "() => Promise<void>",
-        "parameters": [],
-        "returns": "Promise<void>",
-        "tags": [
-          {
-            "name": "deprecated",
-            "text": "Use showVisitorCode() instead.\nPresents a GliaWidgets alert with a visitor code to share with an operator to start an engagement."
-          }
-        ],
-        "docs": "",
-        "complexTypes": [],
-        "slug": "showvisitorcodeviewcontroller"
       },
       {
         "name": "showVisitorCode",
@@ -441,18 +381,6 @@
           "docs": "The Glia site ID.",
           "complexTypes": [],
           "type": "string"
-        },
-        {
-          "name": "queueIds",
-          "tags": [
-            {
-              "text": "Use `queueIds` during startChat, startAudio, or startVideo instead.\nList of queue IDs to be used when requesting an engagement.\nIf `queueIds` is undefined or empty, the visitor is enqueued in the default queue(s).",
-              "name": "deprecated"
-            }
-          ],
-          "docs": "",
-          "complexTypes": [],
-          "type": "string[] | undefined"
         },
         {
           "name": "region",
