@@ -89,6 +89,11 @@ jobs:
           bundler-cache: true
           working-directory: example-app
 
+      - name: Run podspec tests
+        run: |
+          cd example-app
+          bundle exec ruby ../scripts/__tests__/glia_sdk_binaries_test.rb
+
       - name: Set up Xcode
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90  # v1.7.0
         with:
@@ -118,6 +123,16 @@ jobs:
           npm run build
           bundle install
           npx cap sync ios
+
+      # Capacitor names the pod after the app's npm key, so both specs must load under their own name:
+      # GliaWidgetsIonic (glia-widgets-ionic) and SalemoveWidgetsSdkIonic (@salemove/widgets_sdk_ionic).
+      # It runs after the sync, so that the frameworks are already downloaded and nothing but the spec is printed.
+      - name: Check podspec names
+        run: |
+          cd example-app
+          for pod in GliaWidgetsIonic SalemoveWidgetsSdkIonic; do
+            bundle exec pod ipc spec "../$pod.podspec" | jq -e --arg pod "$pod" '.name == $pod and .module_name == "GliaWidgetsIonic"'
+          done
 
       - name: Run iOS Build
         run: |
