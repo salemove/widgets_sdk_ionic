@@ -71,10 +71,14 @@ jobs:
           };
           EOF
 
+      # Installs the plugin from the tarball npm publish would upload, not the whole repo through file:..,
+      # so that an Android file missing from `files` in package.json fails the build.
       - name: Sync Capacitor
         run: |
           npm run build
+          TARBALL=$(npm pack --silent)
           cd example-app
+          npm install --no-save "glia-widgets-ionic@file:../$TARBALL"
           npm run build
           npx cap sync android
 
