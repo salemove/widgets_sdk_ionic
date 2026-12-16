@@ -37,6 +37,7 @@ Updated underlying SDKs:
 ##### Fixed
 - `isAuthenticated()` resolves with the visitor's authentication state on iOS instead of rejecting.
 - `npx cap sync ios` installs the plugin's pod in CocoaPods apps that depend on `@salemove/widgets_sdk_ionic`.
+- Android apps that install `@salemove/widgets_sdk_ionic` build again. Releases 3.2.2 through 3.6.0 left `android/version-updater.gradle` and `android/version.properties` out of the package, so Gradle failed with `Could not read script '…/version-updater.gradle' as it does not exist`.
 
 #### Android Widgets SDK v4.0.0
 ##### Added
