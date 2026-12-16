@@ -68,13 +68,35 @@ jobs:
           cd example-app/android
           ./gradlew app:assembleDebug
 
+  # The plugin ships through both CocoaPods and SPM, so the example app has an iOS project for each.
   test-ios:
+    name: test-ios (${{ matrix.package-manager }})
     runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package-manager: CocoaPods
+            project-dir: ios
+            xcode-container: -workspace App.xcworkspace
+          - package-manager: SPM
+            project-dir: ios-spm
+            xcode-container: -project App.xcodeproj
+    env:
+      # Read by example-app/capacitor.config.ts to pick the iOS project.
+      IOS_PROJECT_DIR: ${{ matrix.project-dir }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
+
+      # CocoaPods apps get GliaWidgets from ios/glia_widgets_sdk.json and SPM apps from Package.swift.
+      - name: Check that both iOS routes pin the same GliaWidgets version
+        run: |
+          VERSION=$(jq -r .version ios/glia_widgets_sdk.json)
+          grep -qF "salemove/ios-sdk-widgets\", exact: \"$VERSION\"" Package.swift \
+            || { echo "::error::Package.swift does not pin ios-sdk-widgets $VERSION, the version of ios/glia_widgets_sdk.json"; exit 1; }
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
         with:
@@ -83,6 +105,7 @@ jobs:
           registry-url: 'https://npm.pkg.github.com'
 
       - name: Set up Ruby
+        if: matrix.package-manager == 'CocoaPods'
         uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94  # v1.336.0
         with:
           ruby-version: 3.2
@@ -90,6 +113,7 @@ jobs:
           working-directory: example-app
 
       - name: Run podspec tests
+        if: matrix.package-manager == 'CocoaPods'
         run: |
           cd example-app
           bundle exec ruby ../scripts/__tests__/glia_sdk_binaries_test.rb
@@ -98,6 +122,12 @@ jobs:
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90  # v1.7.0
         with:
           xcode-version: '16.4'
+
+      # Capacitor links the product named after the app's npm key, so both must exist:
+      # GliaWidgetsIonic (glia-widgets-ionic) and SalemoveWidgetsSdkIonic (@salemove/widgets_sdk_ionic).
+      - name: Check Swift package products
+        if: matrix.package-manager == 'SPM'
+        run: swift package dump-package | jq -e '[.products[].name] | index("GliaWidgetsIonic") and index("SalemoveWidgetsSdkIonic")'
 
       - name: Install dependencies
         run: |-
@@ -121,13 +151,13 @@ jobs:
           npm run build
           cd example-app
           npm run build
-          bundle install
           npx cap sync ios
 
       # Capacitor names the pod after the app's npm key, so both specs must load under their own name:
       # GliaWidgetsIonic (glia-widgets-ionic) and SalemoveWidgetsSdkIonic (@salemove/widgets_sdk_ionic).
       # It runs after the sync, so that the frameworks are already downloaded and nothing but the spec is printed.
       - name: Check podspec names
+        if: matrix.package-manager == 'CocoaPods'
         run: |
           cd example-app
           for pod in GliaWidgetsIonic SalemoveWidgetsSdkIonic; do
@@ -136,7 +166,7 @@ jobs:
 
       - name: Run iOS Build
         run: |
-          cd example-app/ios/App
+          cd "example-app/$IOS_PROJECT_DIR/App"
 
           # 1. Capture the full device line first (for logging and debugging)
           # Looks for iPhone + iOS 26.2(latest)
@@ -157,8 +187,14 @@ jobs:
           echo "✅ Using Device ID: $DEVICE_ID"
 
           # 5. Run the build
-          xcodebuild -workspace App.xcworkspace \
-          -scheme App \
-          -sdk iphonesimulator \
-          -destination "id=$DEVICE_ID" \
-          -showBuildTimingSummary build
+          BUILD_ARGS=(${{ matrix.xcode-container }} -scheme App -sdk iphonesimulator -destination "id=$DEVICE_ID")
+          xcodebuild "${BUILD_ARGS[@]}" -showBuildTimingSummary build
+
+          # 6. Launch the app and check that it is still running: a framework that is linked but not embedded
+          #    passes the build and fails only at launch.
+          APP_SETTINGS=$(xcodebuild "${BUILD_ARGS[@]}" -showBuildSettings -json | jq '.[] | select(.target == "App") | .buildSettings')
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl install "$DEVICE_ID" "$(jq -r '"\(.TARGET_BUILD_DIR)/\(.WRAPPER_NAME)"' <<< "$APP_SETTINGS")"
+          APP_PID=$(xcrun simctl launch "$DEVICE_ID" "$(jq -r .PRODUCT_BUNDLE_IDENTIFIER <<< "$APP_SETTINGS")" | awk '{ print $NF }')
+          sleep 10
+          ps -p "$APP_PID" > /dev/null || { echo "❌ Error: The app exited within 10 seconds of launch"; exit 1; }
