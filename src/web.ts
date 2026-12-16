@@ -21,11 +21,7 @@ export class GliaSdkWeb extends WebPlugin implements GliaSdk {
     console.log("Web doesn't support GliaWidget SDK. Use Glia JS SDK instead.");
   }
 
-  async presentEntryWidget(): Promise<void> {
-    console.log("Web doesn't support GliaWidget SDK. Use Glia JS SDK instead.");
-  }
-
-  async showEntryWidget(options: { queueIds?: string[] }): Promise<void> {
+  async showEntryWidget(options?: { queueId?: string }): Promise<void> {
     console.log(options);
     console.log("Web doesn't support GliaWidget SDK. Use Glia JS SDK instead.");
   }
@@ -34,16 +30,12 @@ export class GliaSdkWeb extends WebPlugin implements GliaSdk {
     console.log("Web doesn't support GliaWidget SDK. Use Glia JS SDK instead.");
   }
 
-  async startSecureConversation(): Promise<void> {
-    console.log("Web doesn't support GliaWidget SDK. Use Glia JS SDK instead.");
-  }
-
-  async startSecureMessaging(options: { queueIds?: string[] }): Promise<void> {
+  async startSecureMessaging(options?: { queueId?: string }): Promise<void> {
     console.log(options);
     console.log("Web doesn't support GliaWidget SDK. Use Glia JS SDK instead.");
   }
 
-  async startChat(options: { queueIds?: string[] }): Promise<void> {
+  async startChat(options?: { queueId?: string }): Promise<void> {
     console.log(options);
     console.log("Web doesn't support GliaWidget SDK. Use Glia JS SDK instead.");
   }
@@ -53,21 +45,17 @@ export class GliaSdkWeb extends WebPlugin implements GliaSdk {
     return {} as Queues;
   }
 
-  async startAudio(options: { queueIds?: string[] }): Promise<void> {
+  async startAudio(options?: { queueId?: string }): Promise<void> {
     console.log(options);
     console.log("Web doesn't support GliaWidget SDK. Use Glia JS SDK instead.");
   }
 
-  async startVideo(options: { queueIds?: string[] }): Promise<void> {
+  async startVideo(options?: { queueId?: string }): Promise<void> {
     console.log(options);
     console.log("Web doesn't support GliaWidget SDK. Use Glia JS SDK instead.");
   }
 
-  async clearVisitorSession(): Promise<void> {
-    console.log("Web doesn't support GliaWidget SDK. Use Glia JS SDK instead.");
-  }
-
-  async listQueues(): Promise<any> {
+  async clearVisitorData(): Promise<void> {
     console.log("Web doesn't support GliaWidget SDK. Use Glia JS SDK instead.");
   }
 
@@ -77,10 +65,6 @@ export class GliaSdkWeb extends WebPlugin implements GliaSdk {
     accessToken?: string;
   }): Promise<void> {
     console.log(options);
-    console.log("Web doesn't support GliaWidget SDK. Use Glia JS SDK instead.");
-  }
-
-  async showVisitorCodeViewController(): Promise<void> {
     console.log("Web doesn't support GliaWidget SDK. Use Glia JS SDK instead.");
   }
 

@@ -13,6 +13,22 @@ env:
   JAVA_TOOL_OPTIONS: -XX:-UseBASE64Intrinsics
 
 jobs:
+  # Every native method src/glia-sdk.ts calls must be registered on both platforms,
+  # or the call rejects at runtime as not implemented on that platform.
+  check-plugin-methods:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Check that both platforms register every called plugin method
+        run: |
+          missing=0
+          for method in $(grep -o 'GliaSdkIonicPlugin\.[a-zA-Z]*(' src/glia-sdk.ts | sed 's/GliaSdkIonicPlugin\.\(.*\)(/\1/' | sort -u | grep -vx addListener); do
+            grep -q "name: \"$method\"" ios/Sources/GliaSdkPlugin/GliaSdkPlugin.swift || { echo "iOS does not register $method"; missing=1; }
+            grep -A1 '@PluginMethod' android/src/main/java/com/glia/widgets/ionic/GliaSdkPlugin.java | grep -q "public void $method(" || { echo "Android does not register $method"; missing=1; }
+          done
+          exit $missing
+
   test-android:
     runs-on: ubuntu-latest
     steps:

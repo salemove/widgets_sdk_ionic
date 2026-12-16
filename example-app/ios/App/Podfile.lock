@@ -9,7 +9,7 @@ PODS:
     - Capacitor
   - CapacitorSplashScreen (8.0.2):
     - Capacitor
-  - GliaWidgetsIonic (3.6.1):
+  - GliaWidgetsIonic (4.0.0):
     - Capacitor
   - IONCameraLib (2.0.0)
 
@@ -45,7 +45,7 @@ SPEC CHECKSUMS:
   CapacitorCordova: 0b7326439c7a09fc5d20eced5e0dab986327a493
   CapacitorPushNotifications: a31b62e18764ab855537dfcdade1e6ecf5aba29f
   CapacitorSplashScreen: 7bf61c2001557ff9e195e601c6b87344480d3c65
-  GliaWidgetsIonic: bc6a90e305a2e464d0affc421addcf75c84c6267
+  GliaWidgetsIonic: 031a6268e96ea75f4e1957257c13d767a603947d
   IONCameraLib: 729cae576e1a952602ce750a9790b6dc7d7e2e95
 
 PODFILE CHECKSUM: 34ff8254fb0bbf2372fd37ddf778f45a13264780
