@@ -40,7 +40,9 @@ jobs:
           working-directory: example-app
 
       - name: Update Glia iOS Widgets SDK version
-        run: sed -i '' "s/s.dependency 'GliaWidgets', '.*'/s.dependency 'GliaWidgets', '${{ github.event.inputs.version }}'/" GliaWidgetsIonic.podspec
+        env:
+          VERSION: ${{ github.event.inputs.version }}
+        run: sed -i '' "s/s.dependency 'GliaWidgets', '.*'/s.dependency 'GliaWidgets', '$VERSION'/" GliaWidgetsIonic.podspec
 
       - name: Install dependencies
         run: |-

@@ -39,9 +39,11 @@ jobs:
 
       - name: Set package version
         id: version
+        env:
+          VERSION_TYPE: ${{ github.event.inputs.type }}
         run: |
           npm pkg get version
-          npm version ${{ github.event.inputs.type }} --no-git-tag-version
+          npm version "$VERSION_TYPE" --no-git-tag-version
           UPDATED_VERSION=$(npm pkg get version | tr -d '"')
           echo "updated_version=$UPDATED_VERSION" >> $GITHUB_OUTPUT
 
