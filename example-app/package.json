@@ -28,7 +28,7 @@
     },
     "dependencies": {
         "@capacitor/android": "^8.5.3",
-        "@capacitor/camera": "^8.2.6",
+        "@capacitor/camera": "^8.2.7",
         "@capacitor/core": "^8.5.3",
         "@capacitor/ios": "^8.5.3",
         "@capacitor/push-notifications": "^8.1.3",
