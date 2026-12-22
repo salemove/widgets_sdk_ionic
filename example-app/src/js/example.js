@@ -2,6 +2,11 @@ import { GliaSdk, PushNotificationsIOS, PushNotificationType } from 'glia-widget
 import { environment } from '../environments/environment.ts'
 import uiThemeConfig from '../config/unified_config.json';
 
+// Shows whether the visitor's JWT has expired and has not been replaced or dropped since.
+const showTokenExpired = (isTokenExpired) => {
+    document.getElementById('tokenExpired').textContent = isTokenExpired ? 'Yes' : 'No';
+};
+
 // An empty field means the default queue.
 const selectedQueueId = () => document.getElementById("queueIdInput").value || undefined;
 
@@ -20,6 +25,10 @@ window.configure = (suppressPushNotificationsPermissionRequest) => {
             GliaSdk.subscribeToUnreadMessageCount((count) => {
                 console.log('Unread message count changed:', count);
                 document.getElementById('unreadMessageCount').textContent = count;
+            });
+            GliaSdk.subscribeToTokenExpired(() => {
+                console.log('JWT expired. Call refreshAuthentication() with a new JWT.');
+                showTokenExpired(true);
             });
             alert('Did configure GliaSDK!');
         })
@@ -111,7 +120,8 @@ window.endEngagement = () => {
 }
 
 window.clearVisitorData = () => {
-    GliaSdk.clearVisitorData();
+    GliaSdk.clearVisitorData()
+        .then(() => showTokenExpired(false));
 }
 
 window.getQueues = () => {
@@ -172,6 +182,7 @@ window.authenticate = () => {
         accessToken: accessTokenInpuValue 
     })
         .then(() => {
+            showTokenExpired(false);
             console.log('Did authenticate!');
             alert('Did authenticate!');
         })
@@ -186,6 +197,7 @@ window.deauthenticate = (stopPushNotifications) => {
         stopPushNotifications: stopPushNotifications
     })
         .then(() => {
+            showTokenExpired(false);
             console.log('Did deauthenticate!');
             alert('Did deauthenticate!');
         })
@@ -213,6 +225,7 @@ window.refreshAuthentication = () => {
     const accessTokenInpuValue = document.getElementById("accessTokenInput").value;
     GliaSdk.refreshAuthentication({ idToken: idTokenInputValue, accessToken: accessTokenInpuValue })
         .then(() => {
+            showTokenExpired(false);
             console.log('Did refreshAuthentication!');
             alert('Did refreshAuthentication!');
         })

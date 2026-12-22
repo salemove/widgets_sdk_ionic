@@ -281,6 +281,10 @@ export declare type PushNotificationsIOS = (typeof PushNotificationsIOS)[keyof t
  * @param count - The current unread message count for Secure Conversations.
  */
 export declare type UnreadMessageCountCallback = (count: number) => void;
+/**
+ * Callback function type for the expiry of the JWT the visitor is authenticated with.
+ */
+export declare type TokenExpiredCallback = () => void;
 export interface GliaSdk {
     /**
      * Configures GliaWidgets SDK.
@@ -453,4 +457,24 @@ export interface GliaSdk {
      * @param callback - The same callback function instance that was previously subscribed to receive updates.
      */
     unsubscribeFromUnreadMessageCount(callback: UnreadMessageCountCallback): void;
+    /**
+     * Subscribes to the expiry of the JWT the visitor is authenticated with.
+     *
+     * The visitor stays authenticated and keeps its engagement when the JWT expires, but its requests
+     * fail until {@link GliaSdk.refreshAuthentication} succeeds with a new JWT. Get a new JWT in the
+     * callback and pass it to `refreshAuthentication()`.
+     *
+     * The callback is called once per expired JWT. If the JWT expired before the subscription and has
+     * not been refreshed since, the callback is called immediately. The expiry is reported only after
+     * {@link GliaSdk.configure} has resolved.
+     *
+     * @param callback - A callback function that will be invoked when the JWT has expired.
+     */
+    subscribeToTokenExpired(callback: TokenExpiredCallback): void;
+    /**
+     * Unsubscribes from the expiry of the JWT the visitor is authenticated with.
+     *
+     * @param callback - The same callback function instance that was previously subscribed.
+     */
+    unsubscribeFromTokenExpired(callback: TokenExpiredCallback): void;
 }

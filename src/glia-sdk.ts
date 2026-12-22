@@ -10,6 +10,7 @@ import type {
   VisitorInfoUpdate,
   PushNotificationType,
   UnreadMessageCountCallback,
+  TokenExpiredCallback,
 } from './definitions';
 
 const GliaSdkIonicPlugin = registerPlugin<GliaSdkPluginInternal>('GliaSdk', {
@@ -23,6 +24,9 @@ interface GliaSdkPluginInternal extends GliaSdk, Plugin {
 export class GliaSdkImpl implements GliaSdk {
   private unreadMessageCountCallbacks: Set<UnreadMessageCountCallback> = new Set();
   private unreadMessageCount: number | null = null;
+  private tokenExpiredCallbacks: Set<TokenExpiredCallback> = new Set();
+  // Whether the JWT has expired and no call that replaces or drops it has succeeded since.
+  private isTokenExpired = false;
 
   constructor() {
     GliaSdkIonicPlugin.addListener('gliaWidgetsUnreadMessageCountChanged', (info: { count: number }) => {
@@ -31,6 +35,10 @@ export class GliaSdkImpl implements GliaSdk {
         this.unreadMessageCountCallbacks.forEach((callback) => callback(count));
         this.unreadMessageCount = count;
       }
+    });
+    GliaSdkIonicPlugin.addListener('gliaWidgetsTokenExpired', () => {
+      this.isTokenExpired = true;
+      this.tokenExpiredCallbacks.forEach((callback) => callback());
     });
   }
 
@@ -79,7 +87,8 @@ export class GliaSdkImpl implements GliaSdk {
   }
 
   async clearVisitorData(): Promise<void> {
-    return GliaSdkIonicPlugin.clearVisitorData();
+    await GliaSdkIonicPlugin.clearVisitorData();
+    this.isTokenExpired = false;
   }
 
   async getQueues(): Promise<Queues> {
@@ -99,11 +108,13 @@ export class GliaSdkImpl implements GliaSdk {
     idToken: string;
     accessToken?: string;
   }): Promise<void> {
-    return GliaSdkIonicPlugin.authenticate(options);
+    await GliaSdkIonicPlugin.authenticate(options);
+    this.isTokenExpired = false;
   }
 
   async deauthenticate(options?: { stopPushNotifications: boolean }): Promise<void> {
-    return GliaSdkIonicPlugin.deauthenticate(options);
+    await GliaSdkIonicPlugin.deauthenticate(options);
+    this.isTokenExpired = false;
   }
 
   async isAuthenticated(): Promise<boolean> {
@@ -112,7 +123,8 @@ export class GliaSdkImpl implements GliaSdk {
   }
 
   async refreshAuthentication(options: { idToken: string; accessToken?: string }): Promise<void> {
-    return GliaSdkIonicPlugin.refreshAuthentication(options);
+    await GliaSdkIonicPlugin.refreshAuthentication(options);
+    this.isTokenExpired = false;
   }
 
   async pauseLiveObservation(): Promise<void> {
@@ -144,5 +156,16 @@ export class GliaSdkImpl implements GliaSdk {
 
   unsubscribeFromUnreadMessageCount(callback: UnreadMessageCountCallback): void {
     this.unreadMessageCountCallbacks.delete(callback);
+  }
+
+  subscribeToTokenExpired(callback: TokenExpiredCallback): void {
+    if (this.isTokenExpired) {
+      callback();
+    }
+    this.tokenExpiredCallbacks.add(callback);
+  }
+
+  unsubscribeFromTokenExpired(callback: TokenExpiredCallback): void {
+    this.tokenExpiredCallbacks.delete(callback);
   }
 }

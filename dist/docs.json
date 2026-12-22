@@ -363,6 +363,52 @@
           "UnreadMessageCountCallback"
         ],
         "slug": "unsubscribefromunreadmessagecount"
+      },
+      {
+        "name": "subscribeToTokenExpired",
+        "signature": "(callback: TokenExpiredCallback) => void",
+        "parameters": [
+          {
+            "name": "callback",
+            "docs": "- A callback function that will be invoked when the JWT has expired.",
+            "type": "TokenExpiredCallback"
+          }
+        ],
+        "returns": "void",
+        "tags": [
+          {
+            "name": "param",
+            "text": "callback - A callback function that will be invoked when the JWT has expired."
+          }
+        ],
+        "docs": "Subscribes to the expiry of the JWT the visitor is authenticated with.\n\nThe visitor stays authenticated and keeps its engagement when the JWT expires, but its requests\nfail until {@link GliaSdk.refreshAuthentication} succeeds with a new JWT. Get a new JWT in the\ncallback and pass it to `refreshAuthentication()`.\n\nThe callback is called once per expired JWT. If the JWT expired before the subscription and has\nnot been refreshed since, the callback is called immediately. The expiry is reported only after\n{@link GliaSdk.configure} has resolved.",
+        "complexTypes": [
+          "TokenExpiredCallback"
+        ],
+        "slug": "subscribetotokenexpired"
+      },
+      {
+        "name": "unsubscribeFromTokenExpired",
+        "signature": "(callback: TokenExpiredCallback) => void",
+        "parameters": [
+          {
+            "name": "callback",
+            "docs": "- The same callback function instance that was previously subscribed.",
+            "type": "TokenExpiredCallback"
+          }
+        ],
+        "returns": "void",
+        "tags": [
+          {
+            "name": "param",
+            "text": "callback - The same callback function instance that was previously subscribed."
+          }
+        ],
+        "docs": "Unsubscribes from the expiry of the JWT the visitor is authenticated with.",
+        "complexTypes": [
+          "TokenExpiredCallback"
+        ],
+        "slug": "unsubscribefromtokenexpired"
       }
     ],
     "properties": []
@@ -734,6 +780,17 @@
       "types": [
         {
           "text": "(count: number): void",
+          "complexTypes": []
+        }
+      ]
+    },
+    {
+      "name": "TokenExpiredCallback",
+      "slug": "tokenexpiredcallback",
+      "docs": "Callback function type for the expiry of the JWT the visitor is authenticated with.",
+      "types": [
+        {
+          "text": "(): void",
           "complexTypes": []
         }
       ]

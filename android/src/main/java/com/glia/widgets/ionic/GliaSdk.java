@@ -33,6 +33,10 @@ public class GliaSdk {
 
     private Authentication authentication;
 
+    // Getting an Authentication sets its behavior in the Core SDK, so one obtained without
+    // authenticate(), such as for the token expired listener, gets the behavior of the last call.
+    private Authentication.Behavior authenticationBehavior = Authentication.Behavior.FORBIDDEN_DURING_ENGAGEMENT;
+
     private String visitorContextAssetId;
 
     public String echo(String value) {
@@ -91,7 +95,10 @@ public class GliaSdk {
 
         GliaWidgets.init(
             gliaConfigBuilder.build(),
-            () -> subscribeToUnreadMessageCount(call),
+            () -> {
+                subscribeToTokenExpired();
+                subscribeToUnreadMessageCount(call);
+            },
             (exception) -> {
                 call.reject(exception.getMessage());
             }
@@ -248,7 +255,8 @@ public class GliaSdk {
         }
         AuthenticationBehavior authBehavior = AuthenticationBehavior.valueOf(authRawBehaviorValue);
 
-        authentication = GliaWidgets.getAuthentication(authBehavior.toSdkNativeType());
+        authenticationBehavior = authBehavior.toSdkNativeType();
+        authentication = GliaWidgets.getAuthentication(authenticationBehavior);
         authentication.authenticate(jwtToken, accessToken, call::resolve, (exception) -> call.reject(exception.getMessage()));
     }
 
@@ -393,6 +401,26 @@ public class GliaSdk {
             call.resolve();
         } catch (Exception e) {
             call.reject("SUBSCRIPTION_ERROR", "Failed to subscribe to unread message count: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * The SDK keeps one token expired listener, whichever Authentication it was set through, in an
+     * object it creates when it is initialized. So the listener is set after every successful
+     * configuration, without waiting for authenticate().
+     */
+    private void subscribeToTokenExpired() {
+        try {
+            GliaWidgets.getAuthentication(authenticationBehavior).setTokenExpiredListener(() -> {
+                // The SDK rethrows an exception from the listener on the main thread.
+                try {
+                    eventEmitter.notify("gliaWidgetsTokenExpired", new JSObject());
+                } catch (Exception e) {
+                    Log.w("GliaWidgetsIonic", "Could not send the token expired event. Error='" + e.getMessage() + "'");
+                }
+            });
+        } catch (Exception e) {
+            Log.w("GliaWidgetsIonic", "Could not set the token expired listener. Error='" + e.getMessage() + "'");
         }
     }
 

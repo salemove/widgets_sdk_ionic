@@ -95,6 +95,7 @@ import GliaOpenTelemetry
                     case .success:
                         do {
                             self?.entryWidget = try Glia.sharedInstance.getEntryWidget()
+                            self?.subscribeToTokenExpired()
                             self?.subscribeToUnreadMessageCount(call)
                         } catch {
                             call.reject("Error occured='\(error)'.")
@@ -299,6 +300,21 @@ import GliaOpenTelemetry
 // MARK: - Authentication
 
 extension GliaSdk {
+    /// The SDK keeps one token expired handler for the whole process, whichever `Authentication` it
+    /// was set through. It is set as soon as the SDK is configured, without waiting for
+    /// `authenticate()`, and the behavior passed to get an `Authentication` makes no difference.
+    private func subscribeToTokenExpired() {
+        do {
+            try Glia.sharedInstance.authentication(with: .forbiddenDuringEngagement).setTokenExpiredHandler { [weak self] in
+                DispatchQueue.main.async {
+                    self?.eventEmitter?("gliaWidgetsTokenExpired", nil)
+                }
+            }
+        } catch {
+            debugPrint("Could not set the token expired handler. Error='\(error)'.")
+        }
+    }
+
     @objc public func authenticate(_ call: CAPPluginCall) {
         guard let behavior = call.getString("behavior") else {
             call.reject("'behavior' is missed or invalid.")
