@@ -8,6 +8,8 @@ import GliaOpenTelemetry
 
     private var entryWidget: EntryWidget?
     private var authentication: Glia.Authentication?
+    // The behavior of the last authenticate() call, for an `Authentication` obtained without one.
+    private var authenticationBehavior: Glia.Authentication.Behavior = .forbiddenDuringEngagement
     private var unreadMessageCountToken: String?
     private var eventEmitter: ((_ eventName: String, _ data: [String: Any]?) -> Void)?
 
@@ -331,9 +333,9 @@ extension GliaSdk {
 
         DispatchQueue.main.async {
             do {
-                self.authentication = try Glia.sharedInstance.authentication(
-                    with: Glia.Authentication.Behavior(rawValue: behavior)
-                )
+                let authenticationBehavior = Glia.Authentication.Behavior(rawValue: behavior)
+                self.authentication = try Glia.sharedInstance.authentication(with: authenticationBehavior)
+                self.authenticationBehavior = authenticationBehavior
                 self.authentication?.authenticate(
                     with: Glia.Authentication.IdToken(idToken),
                     accessToken: accessToken?.isEmpty == true ? nil : accessToken
@@ -385,16 +387,24 @@ extension GliaSdk {
         }
 
         DispatchQueue.main.async {
-            self.authentication?.refresh(
-                with: Glia.Authentication.IdToken(idToken),
-                accessToken: call.getString("accessToken")
-            ) { result in
-                switch result {
-                case .success:
-                    call.resolve()
-                case .failure(let error):
-                    call.reject("Could not refresh authentication. Error='\(error)'.")
+            do {
+                // Before authenticate(), the SDK rejects the refresh of the anonymous visitor.
+                let authentication = try self.authentication
+                    ?? Glia.sharedInstance.authentication(with: self.authenticationBehavior)
+                self.authentication = authentication
+                authentication.refresh(
+                    with: Glia.Authentication.IdToken(idToken),
+                    accessToken: call.getString("accessToken")
+                ) { result in
+                    switch result {
+                    case .success:
+                        call.resolve()
+                    case .failure(let error):
+                        call.reject("Could not refresh authentication. Error='\(error)'.")
+                    }
                 }
+            } catch {
+                call.reject("Could not refresh authentication. Error='\(error)'.")
             }
         }
     }

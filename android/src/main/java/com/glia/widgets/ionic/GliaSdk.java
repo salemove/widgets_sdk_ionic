@@ -283,7 +283,15 @@ public class GliaSdk {
         if (accessToken != null && accessToken.isEmpty()) {
             accessToken = null;
         }
-        authentication.refresh(jwtToken, accessToken, call::resolve, (exception) -> call.reject(exception.getMessage()));
+        try {
+            // Before authenticate(), the SDK rejects the refresh of the anonymous visitor.
+            if (authentication == null) {
+                authentication = GliaWidgets.getAuthentication(authenticationBehavior);
+            }
+            authentication.refresh(jwtToken, accessToken, call::resolve, (exception) -> call.reject(exception.getMessage()));
+        } catch (Exception e) {
+            call.reject("Could not refresh authentication. Error='" + e.getMessage() + "'");
+        }
     }
 
     public void pauseLiveObservation(PluginCall call) {
