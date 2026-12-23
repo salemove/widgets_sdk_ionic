@@ -317,6 +317,13 @@ extension GliaSdk {
         }
     }
 
+    /// An empty access token counts as none: the backend refuses an empty one with 422, which the
+    /// SDK reports as "Internal error".
+    private func accessToken(of call: CAPPluginCall) -> String? {
+        let accessToken = call.getString("accessToken")?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return accessToken?.isEmpty == true ? nil : accessToken
+    }
+
     @objc public func authenticate(_ call: CAPPluginCall) {
         guard let behavior = call.getString("behavior") else {
             call.reject("'behavior' is missed or invalid.")
@@ -328,8 +335,7 @@ extension GliaSdk {
             return
         }
 
-        let accessToken = call.getString("accessToken")?.trimmingCharacters(
-            in: .whitespacesAndNewlines)
+        let accessToken = accessToken(of: call)
 
         DispatchQueue.main.async {
             do {
@@ -338,7 +344,7 @@ extension GliaSdk {
                 self.authenticationBehavior = authenticationBehavior
                 self.authentication?.authenticate(
                     with: Glia.Authentication.IdToken(idToken),
-                    accessToken: accessToken?.isEmpty == true ? nil : accessToken
+                    accessToken: accessToken
                 ) { result in
                     switch result {
                     case .success:
@@ -386,6 +392,8 @@ extension GliaSdk {
             return
         }
 
+        let accessToken = accessToken(of: call)
+
         DispatchQueue.main.async {
             do {
                 // Before authenticate(), the SDK rejects the refresh of the anonymous visitor.
@@ -394,7 +402,7 @@ extension GliaSdk {
                 self.authentication = authentication
                 authentication.refresh(
                     with: Glia.Authentication.IdToken(idToken),
-                    accessToken: call.getString("accessToken")
+                    accessToken: accessToken
                 ) { result in
                     switch result {
                     case .success:
