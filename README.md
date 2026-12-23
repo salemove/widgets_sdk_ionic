@@ -4,6 +4,124 @@ GliaWidgets SDK is a simple and customizable framework built on top of GliaSDK. 
 
 ## Changelog
 
+### 4.0.0
+> [!IMPORTANT]
+> Ionic Widgets SDK 4.0.0 requires Capacitor 8 and changes the public API, so your app won't build until you replace the removed APIs listed under Changed. If your iOS app uses Swift Package Manager, set its iOS deployment target to 16.0 before you upgrade. `authenticate()` now fails for a visitor who is already authenticated, so call `refreshAuthentication()` to renew a token.
+
+Updated underlying SDKs:
+- [Android Widgets SDK v4.0.0](#android-widgets-sdk-v400)
+- [iOS Widgets SDK v4.0.0](#ios-widgets-sdk-v400)
+
+##### Added
+- Added `clearVisitorData()`, which clears the current visitor right away: it leaves the queue or ends the ongoing engagement without a survey, de-authenticates the visitor, unsubscribes them from push notifications and starts over with a new anonymous visitor.
+- Added Swift Package Manager support on iOS, next to CocoaPods.
+- Added `subscribeToTokenExpired()` and `unsubscribeFromTokenExpired()`. The SDK calls your callback once for each expired JWT, so your app can get a new token and pass it to `refreshAuthentication()`.
+
+##### Changed
+- On iOS, `configure()` can be called only once per app lifetime. A second call rejects, also while the first is still running.
+- `authenticate()` now rejects when the visitor is already authenticated, including when called again with the same JWT. Call `refreshAuthentication()` to renew the JWT. To authenticate another visitor, call `deauthenticate()` first.
+- When the visitor's JWT expires, the visitor stays authenticated and the engagement continues, but requests fail until `refreshAuthentication()` succeeds with a new JWT. Subscribe with `subscribeToTokenExpired()` to learn when to call it.
+- With CocoaPods, the plugin's pod no longer depends on the `GliaWidgets` pod, because iOS Widgets SDK 4.0.0 is published through Swift Package Manager only. The pod contains the prebuilt SDK frameworks instead.
+- With CocoaPods, `pod install` downloads the SDK frameworks from GitHub and checks their checksums, so the machines that run it need access to `github.com`.
+- With CocoaPods, run `npx cap sync ios` after you reinstall `node_modules`, and when your CI restores a cached `Pods` directory.
+- `glia_sdk_force_dynamic_linkage` and `open_telemetry_force_dynamic_linkage` do nothing and print a warning during `pod install`. Remove them from your Podfile.
+- Raised the minimum requirements to the following:
+  - Capacitor 8 (`@capacitor/core` 8.0.0)
+  - iOS 16.0, for both the Xcode project and the App target, in apps that use Swift Package Manager. Apps that use CocoaPods keep iOS 15.1.
+- Removed from the public API:
+  - The `queueIds` option of `showEntryWidget()`, `startChat()`, `startAudio()`, `startVideo()` and `startSecureMessaging()`. Use `queueId`, which takes one optional queue ID. Without a queue ID, the visitor goes to the site's default queue. JavaScript code that still passes `queueIds`, or a `queueId` that isn't a string, gets no error and the visitor goes to the default queue too.
+  - `Configuration.queueIds`. Pass a `queueId` to the methods that start an engagement instead.
+  - `clearVisitorSession()`. Use `clearVisitorData()`.
+  - `presentEntryWidget()`. Use `showEntryWidget()`.
+  - `startSecureConversation()`. Use `startSecureMessaging()`.
+  - `listQueues()`. Use `getQueues()`.
+  - `showVisitorCodeViewController()`. Use `showVisitorCode()`.
+  - `com.glia.widgets.ionic.Application` on Android. Remove it from your `AndroidManifest.xml`, or stop extending it.
+
+##### Fixed
+- `isAuthenticated()` resolves with the visitor's authentication state on iOS instead of rejecting.
+- `refreshAuthentication()` rejects when the visitor is not authenticated, instead of never resolving on iOS and crashing on Android.
+- `npx cap sync ios` installs the plugin's pod in CocoaPods apps that depend on `@salemove/widgets_sdk_ionic`.
+- Android apps that install `@salemove/widgets_sdk_ionic` build again. The package left out `android/version-updater.gradle` and `android/version.properties`, so Gradle failed with `Could not read script '…/version-updater.gradle' as it does not exist`.
+
+#### Android Widgets SDK v4.0.0
+##### Added
+- Added `GliaWidgets.subscribeToEvents()` and `unsubscribeFromEvents()` to observe engagement lifecycle events: `EngagementStarted`, `EngagementOngoing` (also sent when the media type changes) and `EngagementEnded`.
+- Added `GliaWidgets.clearVisitorData()`. It ends the engagement, leaves the queue, stops push notifications and de-authenticates the visitor, in that order, before it clears the visitor's data. It has no callback.
+- Added `GliaWidgets.getPushNotifications().handlePushNotificationClick()` and `pushMessageTypeOf()`. They replace the Core SDK's `handleOnMainActivityCreate()`. `handlePushNotificationClick()` opens the Glia screen for the tapped notification.
+- Added `PushNotifications.updateRegistrationId()` to register Firebase installation IDs for push notifications.
+- Added `Authentication.setTokenExpiredListener()`, which the SDK calls when the integrator's JWT expires.
+- Authenticated visitors can swipe down in the chat to load older messages. This works only with interactions, not with the legacy flow.
+- Visitors can return to a call or end it from the call notification. The notification also appears while the visitor is in the queue, where they can cancel the queued call.
+
+##### Changed
+- Removed from the public API:
+  - `GliaWidgets.onAppCreate()`
+  - `GliaWidgets.init(GliaWidgetsConfig)` without callbacks. Use `init()` with the completion and error callbacks.
+  - `GliaWidgets.onRequestPermissionsResult()` and `GliaWidgets.onActivityResult()`. The SDK handles both itself.
+  - `GliaWidgets.getAuthentication()` with a Core SDK `Authentication.Behavior`. Use the overload with the Widgets SDK `Authentication.Behavior`.
+  - `GliaWidgetsConfig.Builder.setRequestCode()`
+  - `GliaWidgetsConfig.Builder.setRegion(String)` and `setBaseDomain()`. Use `setRegion(Region)`.
+  - `GliaWidgetsConfig.regionString`, `GliaWidgetsConfig.Regions` and `Region.Beta`
+  - `String.toRegion()`
+  - `StringProvider`, `StringKey` and `StringKeyPair` in `com.glia.widgets`
+  - `CallVisualizer.onEngagementStart()` and `onEngagementEnd()`. Use the lifecycle events.
+  - `CallVisualizer.showVisitorCodeDialog(Context)`. Use `showVisitorCodeDialog()`.
+  - `CustomCardAdapter.getItemViewType(ChatMessage)` and `shouldShowCard(ChatMessage, Int)`, `CustomCardViewHolder.bind(ChatMessage, ResponseCallback)` and `WebViewViewHolder.isWebViewType(ChatMessage)`. Use the `CustomCardMessage` variants.
+- `GliaWidgets.getEngagementLauncher()` and `getEntryWidget()` take a single optional `queueId: String?` instead of a list of queue IDs. Without a queue ID, or with one that isn't a site queue, the SDK uses the site's default queue. `subscribeToQueueStateUpdates()` still accepts several queue IDs.
+- `GliaWidgets.getEntryWidget()` no longer throws when the SDK isn't initialized yet.
+- `CallVisualizer` moved to the `com.glia.widgets.callvisualizer` package.
+- `Authentication.authenticate()` now fails with `INVALID_INPUT` when the visitor is already authenticated, including when called again with the same token. Use `refresh()` to renew the token. To authenticate another visitor, call `deauthenticate()` and wait for it to complete first.
+- The SDK no longer logs out authenticated visitors when the integrator's JWT expires. It keeps the visitor and the engagement and calls the token expired listener. Call `refresh()` with a new JWT to continue. A failed `refresh()` no longer logs the visitor out, and the "Please restart the app and log in again" toast is removed.
+- The SDK no longer swallows exceptions thrown in integrator callbacks. It rethrows them on the main thread.
+- Deprecated `GliaWidgets.clearVisitorSession()`. Use `clearVisitorData()`, which also stops push notifications.
+- Removed the unused `FOREGROUND_SERVICE_MEDIA_PROJECTION` permission from the SDK manifest. Apps no longer inherit it through manifest merging.
+- The survey screen closes right after the visitor submits the answers. If the request fails, the SDK retries it in the background.
+- The welcome screen of Secure Conversations hides the attachment button until uploads work.
+
+##### Fixed
+- The SDK creates the site token reliably when it expires at the same time as the backend's token.
+- Anonymous visitors stay in their session when the token rotates.
+- Fixed a memory leak that could occur when the visitor changed the locale and then closed the chat screen.
+- The chat scrolls to a new message after the visitor sends a file. The Delivered label stays under the latest delivered message.
+- An audio or video upgrade offer closes when the engagement is transferred to another queue, another operator or Secure Conversations. Before, accepting such an offer could start a call without audio or leave the call screen stuck on "An operator will be with you shortly".
+- The call timer counts from when the call connected.
+- The audio call screen doesn't flash the video layout before the operator connects.
+- The call screen shows the operator's avatar while the operator's video is paused or the call is on hold.
+- The mute button appears unmuted until the call connects.
+- The call screen doesn't get stuck when the audio call drops during an ongoing engagement.
+- The call screen keeps the visitor's speaker choice and the transferring state during a transfer.
+- Secure Conversations messages don't appear twice after the visitor goes back and reopens the chat.
+- Fixed a rare crash that could occur when the visitor code dialog was dismissed.
+
+#### iOS Widgets SDK v4.0.0
+##### Added
+- Added `Glia.clearVisitorData()`, which clears the current visitor right away, even offline: it leaves the queue or ends the ongoing engagement, closes the engagement UI, de-authenticates the visitor and unsubscribes them from Secure Conversations push notifications.
+- Added `Authentication.setTokenExpiredHandler(_:)`. The SDK calls it once for each expired JWT, so your app can get a new token and pass it to `refresh(with:accessToken:)`.
+- Authenticated visitors see the transcripts of previous interactions in the chat, including in Secure Conversations, and pull down to load older ones.
+
+##### Changed
+- Removed from the public API:
+  - The Glia Core SDK (`GliaCoreSDK`) import. Every feature is available through `GliaWidgets`.
+  - `Glia.clearVisitorSession(_:)`. Use `Glia.clearVisitorData()` instead.
+  - `GliaError.clearingVisitorSessionDuringEngagementIsNotAllowed`. `clearVisitorData()` works during an engagement.
+  - `getEngagementLauncher(queueIds:)` and `getEntryWidget(queueIds:)`. Use `getEngagementLauncher(queueId:)` and `getEntryWidget(queueId:)`, which take one optional queue ID.
+  - `AlertConfiguration.expiredAccessTokenError` and its initializer parameter, the "Authentication issue" alert and the `ios.alert.expired_access_token.*` strings.
+- Starting with 4.0.0, the SDK is available only through Swift Package Manager. CocoaPods is no longer supported. Earlier versions are unaffected.
+- Authenticated visitors stay authenticated when your JWT expires, and their engagement continues. Until `refresh(with:accessToken:)` succeeds with a new JWT, requests fail with `Authentication.Error.expiredAccessToken`. A failed refresh no longer logs the visitor out.
+- `authenticate(with:accessToken:)` fails with an "already authenticated" error when the visitor is already authenticated. The visitor and any ongoing engagement stay as they were. To authenticate a different visitor, call `deauthenticate(shouldStopPushNotifications:)` first.
+- `Glia.configure` can be called only once per application lifetime. A second call throws `GliaError.sdkIsAlreadyConfigured`.
+
+##### Fixed
+- The "Chat ongoing" item no longer stays in the Entry Widget, and starting a chat works again, after the visitor dismisses an error alert while waiting to be queued.
+- Fixed Call Visualizer memory leaks and missing minimize and maximize events.
+- The visitor's video appears again after the operator reconnects.
+- Operator and visitor video appear on the Call screen when the engagement is accepted while the Call screen is minimized.
+- Image previews in the chat upload list are sharp.
+- The survey closes once the visitor's answers are valid, and the SDK retries a failed submit in the background.
+- The settings alert appears only when the visitor has denied a media permission.
+- Improved the reliability of SDK initialization.
+
 ### 3.6.0
 > [!IMPORTANT]
 > Ionic Widgets SDK 3.6.0 no longer supports API keys: both site API keys and Service Credential API keys are removed. Remove `apiKey` and `authorizationMethod` from your `configure()` call before upgrading, or your TypeScript code won't compile.
