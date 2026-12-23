@@ -11,12 +11,6 @@ export interface Configuration {
      */
     siteId: string;
     /**
-     * @deprecated Use `queueIds` during startChat, startAudio, or startVideo instead.
-     * List of queue IDs to be used when requesting an engagement.
-     * If `queueIds` is undefined or empty, the visitor is enqueued in the default queue(s).
-     */
-    queueIds?: string[];
-    /**
      * The region of the site.
      * Possible values are defined in the {@link Region}.
      */
@@ -287,6 +281,10 @@ export declare type PushNotificationsIOS = (typeof PushNotificationsIOS)[keyof t
  * @param count - The current unread message count for Secure Conversations.
  */
 export declare type UnreadMessageCountCallback = (count: number) => void;
+/**
+ * Callback function type for the expiry of the JWT the visitor is authenticated with.
+ */
+export declare type TokenExpiredCallback = () => void;
 export interface GliaSdk {
     /**
      * Configures GliaWidgets SDK.
@@ -305,18 +303,13 @@ export interface GliaSdk {
         types: PushNotificationType[];
     }): Promise<void>;
     /**
-     * @deprecated Use showEntryWidget() instead.
      * Shows Entry Widget.
      */
-    presentEntryWidget(): Promise<void>;
-    /**
-     * Shows Entry Widget.
-     */
-    showEntryWidget(options: {
+    showEntryWidget(options?: {
         /**
-         * List of queue IDs to be used when requesting an engagement. If `queueIds` is undefined or empty, the visitor is enqueued in the default queue(s).
+         * ID of the queue to be used when requesting an engagement. If `queueId` is undefined, the visitor is enqueued in the default queue(s).
          */
-        queueIds?: string[];
+        queueId?: string;
     }): Promise<void>;
     /**
      * Hides Entry Widget.
@@ -327,67 +320,48 @@ export interface GliaSdk {
      */
     startChat(options?: {
         /**
-         * List of queue IDs to be used when requesting an engagement. If `queueIds` is undefined or empty, the visitor is enqueued in the default queue(s).
-         * Pay attention: `queueIds` could have been set using the deprecated `configure` parameter.
+         * ID of the queue to be used when requesting an engagement. If `queueId` is undefined, the visitor is enqueued in the default queue(s).
          */
-        queueIds?: string[];
+        queueId?: string;
     }): Promise<void>;
     /**
      * Starts a new audio engagement.
      */
     startAudio(options?: {
         /**
-         * List of queue IDs to be used when requesting an engagement. If `queueIds` is undefined or empty, the visitor is enqueued in the default queue(s).
-         * Pay attention: `queueIds` could have been set using the deprecated `configure` parameter.
+         * ID of the queue to be used when requesting an engagement. If `queueId` is undefined, the visitor is enqueued in the default queue(s).
          */
-        queueIds?: string[];
+        queueId?: string;
     }): Promise<void>;
     /**
      * Starts a new video engagement.
      */
     startVideo(options?: {
         /**
-         * List of queue IDs to be used when requesting an engagement. If `queueIds` is undefined or empty, the visitor is enqueued in the default queue(s).
-         * Pay attention: `queueIds` could have been set using the deprecated `configure` parameter.
+         * ID of the queue to be used when requesting an engagement. If `queueId` is undefined, the visitor is enqueued in the default queue(s).
          */
-        queueIds?: string[];
+        queueId?: string;
     }): Promise<void>;
     /**
-     * @deprecated Use `startSecureMessaging` instead.
      * Starts a Secure Conversation flow.
      * Note that Secure Conversation requires visitor authentication.
      */
-    startSecureConversation(): Promise<void>;
-    /**
-     * Starts a Secure Conversation flow.
-     * Note that Secure Conversation requires visitor authentication.
-     */
-    startSecureMessaging(options: {
+    startSecureMessaging(options?: {
         /**
-         * List of queue IDs to be used when requesting an engagement. If `queueIds` is undefined or empty, the visitor is enqueued in the default queue(s).
+         * ID of the queue to be used when requesting an engagement. If `queueId` is undefined, the visitor is enqueued in the default queue(s).
          */
-        queueIds?: string[];
+        queueId?: string;
     }): Promise<void>;
     /**
-     * Clears current Glia SDK session, and also resets the visitor ID and their local data.
-     * Ends ongoing engagement (if any).
+     * Clears everything the SDK knows about the current visitor and starts over with a new anonymous one.
+     * Leaves the queue or ends the ongoing engagement without a survey, and de-authenticates the visitor.
      */
-    clearVisitorSession(): Promise<void>;
-    /**
-     * @deprecated Use getQueues() instead.
-     * Fetches all queues with its info for current site.
-     */
-    listQueues(): Promise<any>;
+    clearVisitorData(): Promise<void>;
     /**
      * Fetches all queues and their information for the current site.
      * @returns {Promise<Queues>} - A collection of queues where the key is the queue ID and the value is a `Queue` object that describes the queue's details.
      */
     getQueues(): Promise<Queues>;
-    /**
-     * @deprecated Use showVisitorCode() instead.
-     * Presents a GliaWidgets alert with a visitor code to share with an operator to start an engagement.
-     */
-    showVisitorCodeViewController(): Promise<void>;
     /**
      * Presents a GliaWidgets alert with a visitor code to share with an operator to start an engagement.
      */
@@ -483,4 +457,24 @@ export interface GliaSdk {
      * @param callback - The same callback function instance that was previously subscribed to receive updates.
      */
     unsubscribeFromUnreadMessageCount(callback: UnreadMessageCountCallback): void;
+    /**
+     * Subscribes to the expiry of the JWT the visitor is authenticated with.
+     *
+     * The visitor stays authenticated and keeps its engagement when the JWT expires, but its requests
+     * fail until {@link GliaSdk.refreshAuthentication} succeeds with a new JWT. Get a new JWT in the
+     * callback and pass it to `refreshAuthentication()`.
+     *
+     * The callback is called once per expired JWT. If the JWT expired before the subscription and has
+     * not been refreshed since, the callback is called immediately. The expiry is reported only after
+     * {@link GliaSdk.configure} has resolved.
+     *
+     * @param callback - A callback function that will be invoked when the JWT has expired.
+     */
+    subscribeToTokenExpired(callback: TokenExpiredCallback): void;
+    /**
+     * Unsubscribes from the expiry of the JWT the visitor is authenticated with.
+     *
+     * @param callback - The same callback function instance that was previously subscribed.
+     */
+    unsubscribeFromTokenExpired(callback: TokenExpiredCallback): void;
 }

@@ -2,13 +2,18 @@ import { GliaSdk, PushNotificationsIOS, PushNotificationType } from 'glia-widget
 import { environment } from '../environments/environment.ts'
 import uiThemeConfig from '../config/unified_config.json';
 
-window.configure = (suppressPushNotificationsPermissionRequest) => {
-    const queueIdInputValue = document.getElementById("queueIdInput").value;
+// Shows whether the visitor's JWT has expired and has not been replaced or dropped since.
+const showTokenExpired = (isTokenExpired) => {
+    document.getElementById('tokenExpired').textContent = isTokenExpired ? 'Yes' : 'No';
+};
 
+// An empty field means the default queue.
+const selectedQueueId = () => document.getElementById("queueIdInput").value || undefined;
+
+window.configure = (suppressPushNotificationsPermissionRequest) => {
     GliaSdk.configure({
         siteId: environment.IONIC_SITE_ID,
         region: environment.IONIC_REGION,
-        queueIds: [queueIdInputValue],
         pushNotifications: PushNotificationsIOS.SANDBOX,
         companyName: environment.IONIC_COMPANY_NAME,
         overrideLocale: environment.IONIC_LOCALE,
@@ -20,6 +25,10 @@ window.configure = (suppressPushNotificationsPermissionRequest) => {
             GliaSdk.subscribeToUnreadMessageCount((count) => {
                 console.log('Unread message count changed:', count);
                 document.getElementById('unreadMessageCount').textContent = count;
+            });
+            GliaSdk.subscribeToTokenExpired(() => {
+                console.log('JWT expired. Call refreshAuthentication() with a new JWT.');
+                showTokenExpired(true);
             });
             alert('Did configure GliaSDK!');
         })
@@ -60,14 +69,9 @@ window.unsubscribeFromPushNotifications = () => {
         });
 }
 
-window.presentEntryWidget = () => {
-    GliaSdk.presentEntryWidget();
-}
-
 window.showEntryWidget = () => {
-    const queueIdInputValue = document.getElementById("queueIdInput").value;
     GliaSdk.showEntryWidget({
-        queueIds: [queueIdInputValue],
+        queueId: selectedQueueId(),
     });
 }
 
@@ -79,10 +83,9 @@ window.startChat = () => {
     GliaSdk.startChat();
 }
 
-window.startChatWithIds = () => {
-    const queueIdInputValue = document.getElementById("queueIdInput").value;
+window.startChatWithQueueId = () => {
     GliaSdk.startChat({
-        queueIds: [queueIdInputValue],
+        queueId: selectedQueueId(),
     });
 }
 
@@ -90,10 +93,9 @@ window.startAudio = () => {
     GliaSdk.startAudio();
 }
 
-window.startAudioWithIds = () => {
-    const queueIdInputValue = document.getElementById("queueIdInput").value;
+window.startAudioWithQueueId = () => {
     GliaSdk.startAudio({
-        queueIds: [queueIdInputValue],
+        queueId: selectedQueueId(),
     });
 }
 
@@ -101,17 +103,15 @@ window.startVideo = () => {
     GliaSdk.startVideo();
 }
 
-window.startVideoWithIds = () => {
-    const queueIdInputValue = document.getElementById("queueIdInput").value;
+window.startVideoWithQueueId = () => {
     GliaSdk.startVideo({
-        queueIds: [queueIdInputValue],
+        queueId: selectedQueueId(),
     });
 }
 
 window.startSecureMessaging = () => {
-    const queueIdInputValue = document.getElementById("queueIdInput").value;
     GliaSdk.startSecureMessaging({
-        queueIds: [queueIdInputValue],
+        queueId: selectedQueueId(),
     })
 }
 
@@ -119,21 +119,9 @@ window.endEngagement = () => {
     GliaSdk.endEngagement();
 }
 
-window.clearVisitorSession = () => {
-    GliaSdk.clearVisitorSession();
-}
-
-window.listQueues = () => {
-    GliaSdk.listQueues()
-        .then((queues) => {
-            const formattedResposne = 'List queues:' + JSON.stringify(queues, null, 2); 
-            console.log(formattedResposne);
-            alert(formattedResposne);
-        })
-        .catch((error) => {
-            console.error('Error list queues: ' + error);
-            alert('Error list queues: ' + error);
-        });
+window.clearVisitorData = () => {
+    GliaSdk.clearVisitorData()
+        .then(() => showTokenExpired(false));
 }
 
 window.getQueues = () => {
@@ -194,6 +182,7 @@ window.authenticate = () => {
         accessToken: accessTokenInpuValue 
     })
         .then(() => {
+            showTokenExpired(false);
             console.log('Did authenticate!');
             alert('Did authenticate!');
         })
@@ -208,6 +197,7 @@ window.deauthenticate = (stopPushNotifications) => {
         stopPushNotifications: stopPushNotifications
     })
         .then(() => {
+            showTokenExpired(false);
             console.log('Did deauthenticate!');
             alert('Did deauthenticate!');
         })
@@ -235,6 +225,7 @@ window.refreshAuthentication = () => {
     const accessTokenInpuValue = document.getElementById("accessTokenInput").value;
     GliaSdk.refreshAuthentication({ idToken: idTokenInputValue, accessToken: accessTokenInpuValue })
         .then(() => {
+            showTokenExpired(false);
             console.log('Did refreshAuthentication!');
             alert('Did refreshAuthentication!');
         })
@@ -244,16 +235,12 @@ window.refreshAuthentication = () => {
         });
 }
 
-window.showVisitorCodeViewController = () => {
-    GliaSdk.showVisitorCodeViewController()
+window.showVisitorCode = () => {
+    GliaSdk.showVisitorCode()
 }
 
 window.hideVisitorCode = () => {
     GliaSdk.hideVisitorCode()
-}
-
-window.startSecureConversation = () => {
-    GliaSdk.startSecureConversation()
 }
 
 window.resumeLiveObservation = () => {

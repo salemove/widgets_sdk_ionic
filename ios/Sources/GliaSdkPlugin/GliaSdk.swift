@@ -8,7 +8,8 @@ import GliaOpenTelemetry
 
     private var entryWidget: EntryWidget?
     private var authentication: Glia.Authentication?
-    private var configureQueueIds: [String]?
+    // The behavior of the last authenticate() call, for an `Authentication` obtained without one.
+    private var authenticationBehavior: Glia.Authentication.Behavior = .forbiddenDuringEngagement
     private var unreadMessageCountToken: String?
     private var eventEmitter: ((_ eventName: String, _ data: [String: Any]?) -> Void)?
 
@@ -36,9 +37,6 @@ import GliaOpenTelemetry
             call.reject("'region' is missed or invalid.")
             return
         }
-
-        let queueIds = call.getArray("queueIds", []) as? [String]
-        configureQueueIds = queueIds
 
         let companyName = call.getString("companyName") ?? ""
 
@@ -98,8 +96,8 @@ import GliaOpenTelemetry
                     switch result {
                     case .success:
                         do {
-                            self?.entryWidget = try Glia.sharedInstance.getEntryWidget(
-                                queueIds: queueIds ?? [])
+                            self?.entryWidget = try Glia.sharedInstance.getEntryWidget()
+                            self?.subscribeToTokenExpired()
                             self?.subscribeToUnreadMessageCount(call)
                         } catch {
                             call.reject("Error occured='\(error)'.")
@@ -115,15 +113,11 @@ import GliaOpenTelemetry
     }
 
     @objc public func showEntryWidget(_ call: CAPPluginCall) {
-        var queueIds = configureQueueIds
-        let useOptions = call.getBool("useOptions", false)
-        if useOptions {
-            queueIds = call.getArray("queueIds", []) as? [String]
-        }
+        let queueId = call.getString("queueId")
 
         DispatchQueue.main.async { [weak self] in
             do {
-                self?.entryWidget = try Glia.sharedInstance.getEntryWidget(queueIds: queueIds ?? [])
+                self?.entryWidget = try Glia.sharedInstance.getEntryWidget(queueId: queueId)
                 guard let topViewController = UIApplication.topViewController() else {
                     call.reject("Could not find view controller for presentatio.")
                     return
@@ -138,16 +132,11 @@ import GliaOpenTelemetry
     }
 
     @objc public func startChat(_ call: CAPPluginCall) {
-        var queueIds = configureQueueIds
-        let useOptions = call.getBool("useOptions", false)
-        if useOptions {
-            queueIds = call.getArray("queueIds", []) as? [String]
-        }
+        let queueId = call.getString("queueId")
 
         DispatchQueue.main.async {
             do {
-                let launcher = try Glia.sharedInstance.getEngagementLauncher(
-                    queueIds: queueIds ?? [])
+                let launcher = try Glia.sharedInstance.getEngagementLauncher(queueId: queueId)
                 try launcher.startChat()
                 call.resolve()
             } catch {
@@ -157,16 +146,11 @@ import GliaOpenTelemetry
     }
 
     @objc public func startAudio(_ call: CAPPluginCall) {
-        var queueIds = configureQueueIds
-        let useOptions = call.getBool("useOptions", false)
-        if useOptions {
-            queueIds = call.getArray("queueIds", []) as? [String]
-        }
+        let queueId = call.getString("queueId")
 
         DispatchQueue.main.async {
             do {
-                let launcher = try Glia.sharedInstance.getEngagementLauncher(
-                    queueIds: queueIds ?? [])
+                let launcher = try Glia.sharedInstance.getEngagementLauncher(queueId: queueId)
                 try launcher.startAudioCall()
                 call.resolve()
             } catch {
@@ -176,16 +160,11 @@ import GliaOpenTelemetry
     }
 
     @objc public func startVideo(_ call: CAPPluginCall) {
-        var queueIds = configureQueueIds
-        let useOptions = call.getBool("useOptions", false)
-        if useOptions {
-            queueIds = call.getArray("queueIds", []) as? [String]
-        }
+        let queueId = call.getString("queueId")
 
         DispatchQueue.main.async {
             do {
-                let launcher = try Glia.sharedInstance.getEngagementLauncher(
-                    queueIds: queueIds ?? [])
+                let launcher = try Glia.sharedInstance.getEngagementLauncher(queueId: queueId)
                 try launcher.startVideoCall()
                 call.resolve()
             } catch {
@@ -194,16 +173,10 @@ import GliaOpenTelemetry
         }
     }
 
-    @objc public func clearVisitorSession(_ call: CAPPluginCall) {
+    @objc public func clearVisitorData(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            Glia.sharedInstance.clearVisitorSession({ [call] (result: Result<Void, Error>) in
-                switch result {
-                case .success:
-                    call.resolve()
-                case .failure(let error):
-                    call.reject("Could not clear visitor session. Error='\(error)'.")
-                }
-            })
+            Glia.sharedInstance.clearVisitorData()
+            call.resolve()
         }
     }
 
@@ -247,16 +220,11 @@ import GliaOpenTelemetry
     }
 
     @objc public func startSecureMessaging(_ call: CAPPluginCall) {
-        var queueIds = configureQueueIds
-        let useOptions = call.getBool("useOptions", false)
-        if useOptions {
-            queueIds = call.getArray("queueIds", []) as? [String]
-        }
+        let queueId = call.getString("queueId")
 
         DispatchQueue.main.async {
             do {
-                let launcher = try Glia.sharedInstance.getEngagementLauncher(
-                    queueIds: queueIds ?? [])
+                let launcher = try Glia.sharedInstance.getEngagementLauncher(queueId: queueId)
                 try launcher.startSecureMessaging()
                 call.resolve()
             } catch {
@@ -334,6 +302,21 @@ import GliaOpenTelemetry
 // MARK: - Authentication
 
 extension GliaSdk {
+    /// The SDK keeps one token expired handler for the whole process, whichever `Authentication` it
+    /// was set through. It is set as soon as the SDK is configured, without waiting for
+    /// `authenticate()`, and the behavior passed to get an `Authentication` makes no difference.
+    private func subscribeToTokenExpired() {
+        do {
+            try Glia.sharedInstance.authentication(with: .forbiddenDuringEngagement).setTokenExpiredHandler { [weak self] in
+                DispatchQueue.main.async {
+                    self?.eventEmitter?("gliaWidgetsTokenExpired", nil)
+                }
+            }
+        } catch {
+            debugPrint("Could not set the token expired handler. Error='\(error)'.")
+        }
+    }
+
     @objc public func authenticate(_ call: CAPPluginCall) {
         guard let behavior = call.getString("behavior") else {
             call.reject("'behavior' is missed or invalid.")
@@ -350,9 +333,9 @@ extension GliaSdk {
 
         DispatchQueue.main.async {
             do {
-                self.authentication = try Glia.sharedInstance.authentication(
-                    with: Glia.Authentication.Behavior(rawValue: behavior)
-                )
+                let authenticationBehavior = Glia.Authentication.Behavior(rawValue: behavior)
+                self.authentication = try Glia.sharedInstance.authentication(with: authenticationBehavior)
+                self.authenticationBehavior = authenticationBehavior
                 self.authentication?.authenticate(
                     with: Glia.Authentication.IdToken(idToken),
                     accessToken: accessToken?.isEmpty == true ? nil : accessToken
@@ -404,16 +387,24 @@ extension GliaSdk {
         }
 
         DispatchQueue.main.async {
-            self.authentication?.refresh(
-                with: Glia.Authentication.IdToken(idToken),
-                accessToken: call.getString("accessToken")
-            ) { result in
-                switch result {
-                case .success:
-                    call.resolve()
-                case .failure(let error):
-                    call.reject("Could not refresh authentication. Error='\(error)'.")
+            do {
+                // Before authenticate(), the SDK rejects the refresh of the anonymous visitor.
+                let authentication = try self.authentication
+                    ?? Glia.sharedInstance.authentication(with: self.authenticationBehavior)
+                self.authentication = authentication
+                authentication.refresh(
+                    with: Glia.Authentication.IdToken(idToken),
+                    accessToken: call.getString("accessToken")
+                ) { result in
+                    switch result {
+                    case .success:
+                        call.resolve()
+                    case .failure(let error):
+                        call.reject("Could not refresh authentication. Error='\(error)'.")
+                    }
                 }
+            } catch {
+                call.reject("Could not refresh authentication. Error='\(error)'.")
             }
         }
     }
