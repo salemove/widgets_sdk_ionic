@@ -40,8 +40,9 @@ To run the provided example application, complete the following steps:
 10. Open the Android project (`widgets_sdk_ionic/example-app/android`) in Android Studio:
     - Sync the project with Gradle.
     - Run the Android app.
-11. Open the iOS project (`widgets_sdk_ionic/example-app/ios`) in Xcode:
-    - Run the iOS app.
+11. Open an iOS project in Xcode and run the iOS app. The plugin ships through both CocoaPods and Swift Package Manager, so the example app has a project for each:
+    - CocoaPods: `widgets_sdk_ionic/example-app/ios/App/App.xcworkspace`, synced by step 9.
+    - Swift Package Manager: `widgets_sdk_ionic/example-app/ios-spm/App/App.xcodeproj`. Sync it first with `npm run sync:ios-spm`, and wait for Xcode to resolve the Swift packages.
 
 ### How to use environment variables?
 
@@ -60,7 +61,7 @@ After environment variables are defined:
 
 1. Open the `example-app` folder.
 2. Run `npm run build`.
-3. Run `npx cap sync`.
+3. Run `npx cap sync`, and `npm run sync:ios-spm` for the Swift Package Manager iOS project.
 
 ℹ️ Since Ionic is built on top of Angular, the example app project uses Angular’s built-in mechanism for managing environment variables. You can refer to the official Angular documentation [here](https://v17.angular.io/guide/build).
 
