@@ -1,18 +1,4 @@
-def glia_sdk_force_dynamic_linkage(installer)
-    dynamic_frameworks = [
-      'GliaWidgets',
-      'GliaCoreSDK', 
-      'GliaCoreDependency', 
-      'GliaOpenTelemetry', 
-      'PhoenixChannelsClient', 
-      'TwilioVoice', 
-      'WebRTC-lib'
-    ]
-    installer.pod_targets.each do |pod|
-        if dynamic_frameworks.include?(pod.name)
-            def pod.build_type;
-                Pod::BuildType.dynamic_framework
-            end
-        end
-    end
+# Deprecated: the Glia SDKs are now vendored xcframeworks, which CocoaPods links and embeds under any linkage.
+def glia_sdk_force_dynamic_linkage(_installer)
+    Pod::UI.warn 'glia_sdk_force_dynamic_linkage is deprecated and does nothing. Remove it from the Podfile.'
 end

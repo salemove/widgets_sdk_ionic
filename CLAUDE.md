@@ -19,7 +19,13 @@ it depends on:
 |---------|------|
 | `android-sdk-widgets` | Native Widgets SDK for Android |
 | `ios-sdk-widgets` | Native Widgets SDK for iOS |
+| `ios-sdk` | iOS Core SDK (`GliaCoreSDK`), which the plugin also imports |
+| `ios-core-sdk-dependency` | `GliaCoreDependency`, a dependency of the iOS Core SDK |
+| `ios-telemetry` | `GliaOpenTelemetry`, GliaLogger / GliaTracer on the iOS side, which the plugin also imports |
+| `phoenix-channels-kmm-bundle` | `PhoenixChannelsClient`, a dependency of the iOS Core SDK |
 | `android-telemetry` | GliaLogger / GliaTracer on the Android side |
+
+Under CocoaPods every iOS Glia library is a prebuilt xcframework that the pod vendors itself, pinned in `ios/glia_widgets_sdk.json` from the `Package.swift` of the `ios-sdk-widgets` release.
 
 ## Commands
 
@@ -30,6 +36,9 @@ npm run fmt            # Auto-fix all three
 npm run verify:web     # TypeScript build only
 npm run verify:android # cd android && ./gradlew clean build test
 npm run verify:ios     # xcodebuild -scheme GliaWidgetsIonic -destination generic/platform=iOS
+
+# Podspec helper tests (from example-app/)
+bundle exec ruby ../scripts/__tests__/glia_sdk_binaries_test.rb
 
 # Update native dependency versions (CI also has workflows for these)
 cd android && ./gradlew glia-widgets-ionic:saveGliaAndroidWidgetsSdkVersion --sdkVersion=X.Y.Z
@@ -42,7 +51,7 @@ Three layers. TypeScript is the public surface; both native layers are thin wrap
 
 ```
 src/                          TypeScript API + Capacitor bridge
-ios/Sources/GliaSdkPlugin/    Swift (GliaWidgets pod)
+ios/Sources/GliaSdkPlugin/    Swift (GliaWidgets, vendored as prebuilt xcframeworks)
 android/src/main/java/        Java (com.glia:android-widgets)
 example-app/                  Vite test app, not published
 ```
@@ -64,11 +73,15 @@ Key non-obvious transforms in `glia-sdk.ts`:
 
 All UIKit calls in `GliaSdk.swift` must be dispatched to `DispatchQueue.main.async`.
 
-The iOS dependency version is declared in **two places that must be kept in sync**:
-- `GliaWidgetsIonic.podspec` — `s.dependency 'GliaWidgets', '<version>'`
+**iOS SDK binaries under CocoaPods.** GliaWidgets 4.0.0 and later are published through Swift Package Manager only, so the podspec does not depend on a `GliaWidgets` pod: it vendors the prebuilt xcframeworks of the package's `GliaWidgetsXcf` product, `GliaWidgets` included. On every `pod install`, `scripts/glia_sdk_binaries.rb` reads their URLs and SHA-256 checksums from `ios/glia_widgets_sdk.json`, downloads each zip with `curl` into `~/Library/Caches/CocoaPods/GliaWidgetsIonic` unless it is there, rejects a checksum mismatch, and extracts it into `glia-sdk-frameworks/<target>-<checksum>/` at the package root. That folder is gitignored. CocoaPods then links and embeds the frameworks under any linkage. `GliaOpenTelemetry` is the one static xcframework: CocoaPods force-loads it into the pod although `GliaCoreSDK` and `GliaWidgets` already contain it, so the app logs `Class … is implemented in both` for its OpenTelemetry and SwiftProtobuf classes at launch. That is accepted; the plugin imports the module, so it stays vendored. `xcodebuild build` does not catch embedding failures: launch the app to verify.
+
+**Two podspecs, one spec.** Capacitor names the pod after the app's npm dependency key (`fixName` in `@capacitor/cli`), and CocoaPods requires the spec's name to match: `@salemove/widgets_sdk_ionic` gives `pod 'SalemoveWidgetsSdkIonic'`, the example app's `glia-widgets-ionic` gives `pod 'GliaWidgetsIonic'`. `SalemoveWidgetsSdkIonic.podspec` therefore evaluates `GliaWidgetsIonic.podspec` as itself, and the spec takes its name from its file name. Both set `module_name` to `GliaWidgetsIonic`, so apps `import GliaWidgetsIonic` for `Glia.initialize()`. Never rename or remove either podspec.
+
+The iOS SDK version is declared in **two places that must be kept in sync**:
+- `ios/glia_widgets_sdk.json` — `version` and the binary targets of that `ios-sdk-widgets` release. Write it only with `.github/scripts/write_glia_widgets_sdk_binaries.rb <path to the release's Package.swift> <version>`.
 - `Package.swift` — `.package(url: "...", exact: "<version>")`
 
-After bumping the podspec version, run `bundle exec pod update GliaWidgets` from `example-app/ios/App` to update the lock file.
+The `set-ios-sdk-version.yml` workflow updates both and runs `bundle exec pod install` in `example-app/ios/App`. When bumping by hand, run that `pod install` too: the pod's `Podfile.lock` checksum hashes the stored spec, whose framework paths carry each binary's checksum, so it changes on every SDK bump.
 
 ### Android (`android/src/main/java/com/glia/widgets/ionic/`)
 
@@ -95,12 +108,8 @@ After creating it: `npm run build` (root) → `cd example-app && npm install --l
 
 ### Ruby Podfile scripts (`scripts/`)
 
-The root `scripts/` directory contains two Ruby helpers that are sourced by the example app's `Podfile`:
-
-- `glia_sdk_linkage_hook.rb` — forces `GliaWidgets`, `GliaCoreSDK`, `GliaCoreDependency`, `GliaOpenTelemetry`, `PhoenixChannelsClient`, `TwilioVoice`, and `WebRTC-lib` to build as dynamic frameworks.
-- `open_telemetry.rb` — forces the four `OpenTelemetry-Swift-*` pods to build as dynamic frameworks.
-
-These exist because CocoaPods would otherwise build some of these as static libraries, which breaks at link time. If iOS builds fail with unusual linker errors after a pod update, check whether a new transitive dependency also needs to be added to one of these lists.
+- `glia_sdk_binaries.rb` — downloads and vendors the iOS SDK xcframeworks for the podspec (see the iOS section). Tested by `scripts/__tests__/glia_sdk_binaries_test.rb`, which is not published.
+- `glia_sdk_linkage_hook.rb` (`glia_sdk_force_dynamic_linkage`) and `open_telemetry.rb` (`open_telemetry_force_dynamic_linkage`) — deprecated no-ops that warn during `pod install`. They used to force the Glia and OpenTelemetry pods to link dynamically; vendored xcframeworks are embedded under any linkage, so there is nothing left to relink. Integrator Podfiles still `require` and call them, so they must keep loading.
 
 ## Adding a new public API method
 

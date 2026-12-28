@@ -8,13 +8,16 @@
   "unpkg": "dist/plugin.js",
   "files": [
     "scripts",
+    "!scripts/__tests__",
     "android/src/main/",
     "android/build.gradle",
     "dist/",
     "ios/Sources",
     "ios/Tests",
+    "ios/glia_widgets_sdk.json",
     "Package.swift",
-    "GliaWidgetsIonic.podspec"
+    "GliaWidgetsIonic.podspec",
+    "SalemoveWidgetsSdkIonic.podspec"
   ],
   "author": "Glia",
   "license": "MIT",
