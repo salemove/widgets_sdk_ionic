@@ -101,7 +101,9 @@ Android dependency versions live in `android/version.properties`, **not** in `pa
 
 ### Example app (`example-app/`)
 
-References the SDK locally via `"glia-widgets-ionic": "file:.."`. The environment file is gitignored — create it before running:
+References the SDK locally via `"glia-widgets-ionic": "file:.."`, which exposes the whole repo rather than the published `files` of `package.json`. CI's `test-android` job therefore installs the `npm pack` tarball instead, so that an Android file left out of the package fails the build.
+
+The environment file is gitignored — create it before running:
 
 ```typescript
 // example-app/src/environments/environment.ts
