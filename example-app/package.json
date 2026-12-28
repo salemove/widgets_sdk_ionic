@@ -21,6 +21,7 @@
     ],
     "scripts": {
         "ios": "npx cap run ios",
+        "sync:ios-spm": "IOS_PROJECT_DIR=ios-spm npx cap sync ios",
         "android": "npx cap run android",
         "start": "vite",
         "build": "vite build",
@@ -37,6 +38,7 @@
     },
     "devDependencies": {
         "@capacitor/cli": "^8.6.2",
+        "typescript": "^5.9.3",
         "vite": "^6.2.2"
     },
     "author": "",

@@ -51,7 +51,7 @@ Three layers. TypeScript is the public surface; both native layers are thin wrap
 
 ```
 src/                          TypeScript API + Capacitor bridge
-ios/Sources/GliaSdkPlugin/    Swift (GliaWidgets, vendored as prebuilt xcframeworks)
+ios/Sources/GliaSdkPlugin/    Swift (GliaWidgets Swift package, or its prebuilt xcframeworks under CocoaPods)
 android/src/main/java/        Java (com.glia:android-widgets)
 example-app/                  Vite test app, not published
 ```
@@ -73,9 +73,16 @@ Key non-obvious transforms in `glia-sdk.ts`:
 
 All UIKit calls in `GliaSdk.swift` must be dispatched to `DispatchQueue.main.async`.
 
+**iOS ships through both CocoaPods and Swift Package Manager.** Integrators' Capacitor apps use either, and one app cannot mix the two. The Swift target, and therefore the module, is named `GliaWidgetsIonic` under both (sources stay in `ios/Sources/GliaSdkPlugin/`), so apps `import GliaWidgetsIonic` for `Glia.initialize()`.
+
+**Swift Package Manager.** Notes on `Package.swift`:
+- Capacitor makes the app's `CapApp-SPM` depend on a product named after the app's npm dependency key (`fixName` in `@capacitor/cli`), and SwiftPM needs that product to exist; the package name does not matter. `Package.swift` therefore ships two products for the one target: `GliaWidgetsIonic` for the `glia-widgets-ionic` key (the example app) and `SalemoveWidgetsSdkIonic` for the published name `@salemove/widgets_sdk_ionic`. Never rename or remove either.
+- `capacitor-swift-pm` is required `from: "8.0.0"`, Capacitor's plugin convention (8.x only). On `cap sync`, Capacitor rewrites a plugin's `from:` to the app's Capacitor major when the majors differ. Never use a branch: `cap sync` does not rewrite it, and it overrides the app's Capacitor version.
+- The platform is `.iOS(.v16)`, although GliaWidgets requires only 15.1 and the podspec keeps 15.1. Capacitor writes the app's `CapApp-SPM` platform from only the major part of the first `IPHONEOS_DEPLOYMENT_TARGET` in `project.pbxproj` (the project-level setting), as it is when `npx cap spm-migration-assistant` or `cap sync` runs. So 15.x becomes iOS 15.0, and SwiftPM rejects a dependency with a higher minimum. SPM apps therefore set `IPHONEOS_DEPLOYMENT_TARGET` to 16.0 for both the project and the App target before they migrate or sync. Xcode's Minimum Deployments field changes only the target's setting. Declaring 16.0 makes SwiftPM's error name that version.
+
 **iOS SDK binaries under CocoaPods.** GliaWidgets 4.0.0 and later are published through Swift Package Manager only, so the podspec does not depend on a `GliaWidgets` pod: it vendors the prebuilt xcframeworks of the package's `GliaWidgetsXcf` product, `GliaWidgets` included. On every `pod install`, `scripts/glia_sdk_binaries.rb` reads their URLs and SHA-256 checksums from `ios/glia_widgets_sdk.json`, downloads each zip with `curl` into `~/Library/Caches/CocoaPods/GliaWidgetsIonic` unless it is there, rejects a checksum mismatch, and extracts it into `glia-sdk-frameworks/<target>-<checksum>/` at the package root. That folder is gitignored. CocoaPods then links and embeds the frameworks under any linkage. `GliaOpenTelemetry` is the one static xcframework: CocoaPods force-loads it into the pod although `GliaCoreSDK` and `GliaWidgets` already contain it, so the app logs `Class … is implemented in both` for its OpenTelemetry and SwiftProtobuf classes at launch. That is accepted; the plugin imports the module, so it stays vendored. `xcodebuild build` does not catch embedding failures: launch the app to verify.
 
-**Two podspecs, one spec.** Capacitor names the pod after the app's npm dependency key (`fixName` in `@capacitor/cli`), and CocoaPods requires the spec's name to match: `@salemove/widgets_sdk_ionic` gives `pod 'SalemoveWidgetsSdkIonic'`, the example app's `glia-widgets-ionic` gives `pod 'GliaWidgetsIonic'`. `SalemoveWidgetsSdkIonic.podspec` therefore evaluates `GliaWidgetsIonic.podspec` as itself, and the spec takes its name from its file name. Both set `module_name` to `GliaWidgetsIonic`, so apps `import GliaWidgetsIonic` for `Glia.initialize()`. Never rename or remove either podspec.
+**Two podspecs, one spec.** Capacitor names the pod after the app's npm dependency key (`fixName` in `@capacitor/cli`), and CocoaPods requires the spec's name to match: `@salemove/widgets_sdk_ionic` gives `pod 'SalemoveWidgetsSdkIonic'`, the example app's `glia-widgets-ionic` gives `pod 'GliaWidgetsIonic'`. `SalemoveWidgetsSdkIonic.podspec` therefore evaluates `GliaWidgetsIonic.podspec` as itself, and the spec takes its name from its file name. Both set `module_name` to `GliaWidgetsIonic`. Never rename or remove either podspec.
 
 The iOS SDK version is declared in **two places that must be kept in sync**:
 - `ios/glia_widgets_sdk.json` — `version` and the binary targets of that `ios-sdk-widgets` release. Write it only with `.github/scripts/write_glia_widgets_sdk_binaries.rb <path to the release's Package.swift> <version>`.
@@ -103,6 +110,10 @@ export const environment = {
 ```
 
 After creating it: `npm run build` (root) → `cd example-app && npm install --legacy-peer-deps && npm run build && npx cap sync`.
+
+**Two iOS projects, one per package manager**, share the web app, its plugins and `package.json`. `capacitor.config.ts` takes the iOS folder from `IOS_PROJECT_DIR` (default `ios`); CI builds both.
+- `ios/` uses CocoaPods: `npx cap sync ios`, then open `ios/App/App.xcworkspace`.
+- `ios-spm/` uses SPM: `npm run sync:ios-spm`, then open `ios-spm/App/App.xcodeproj`. The App target depends on the local `ios-spm/App/CapApp-SPM` package, which the sync regenerates from the installed plugins, so never edit its `Package.swift`. Its `Package.resolved` is gitignored: the Glia dependencies are pinned exactly in the root `Package.swift`, and third-party plugin dependencies resolve within the ranges their plugins declare.
 
 **iOS pod operations must use `bundle exec`** — always run `bundle exec pod install` / `bundle exec pod update` from inside `example-app/`, never bare `pod`. The `Gemfile` pins CocoaPods, xcodeproj, and activesupport to versions known to work; bare `pod` silently picks up whatever is installed globally.
 
