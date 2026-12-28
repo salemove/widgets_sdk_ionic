@@ -1,10 +1,10 @@
 PODS:
-  - Capacitor (8.5.3):
+  - Capacitor (8.6.2):
     - CapacitorCordova
-  - CapacitorCamera (8.2.6):
+  - CapacitorCamera (8.2.10):
     - Capacitor
     - IONCameraLib (~> 2.0.0)
-  - CapacitorCordova (8.5.3)
+  - CapacitorCordova (8.6.2)
   - CapacitorPushNotifications (8.1.3):
     - Capacitor
   - CapacitorSplashScreen (8.0.2):
@@ -40,9 +40,9 @@ EXTERNAL SOURCES:
     :path: "../../.."
 
 SPEC CHECKSUMS:
-  Capacitor: 2f67eaeb8ed79909cd35b5e7439a5c2a9ca58e0f
-  CapacitorCamera: 09e51f52c079eaf731a5528a1c3455c074ccc24c
-  CapacitorCordova: 0b7326439c7a09fc5d20eced5e0dab986327a493
+  Capacitor: 0a406b8a50b1ddcfe49fbc5795515918d5294708
+  CapacitorCamera: ebf316059e48e207ea73f5c3ccdf4e0ce4c3e0d7
+  CapacitorCordova: 8e68a712e47128cf5b97e88b9c2b406b9b956b22
   CapacitorPushNotifications: a31b62e18764ab855537dfcdade1e6ecf5aba29f
   CapacitorSplashScreen: 7bf61c2001557ff9e195e601c6b87344480d3c65
   GliaWidgetsIonic: 031a6268e96ea75f4e1957257c13d767a603947d
