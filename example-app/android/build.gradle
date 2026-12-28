@@ -19,7 +19,6 @@ apply from: "variables.gradle"
 
 allprojects {
     repositories {
-        mavenLocal()
         google()
         mavenCentral()
         // Needed for using SNAPSHOT releases

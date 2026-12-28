@@ -9,12 +9,19 @@ class GliaSdkImpl {
     constructor() {
         this.unreadMessageCountCallbacks = new Set();
         this.unreadMessageCount = null;
+        this.tokenExpiredCallbacks = new Set();
+        // Whether the JWT has expired and no call that replaces or drops it has succeeded since.
+        this.isTokenExpired = false;
         GliaSdkIonicPlugin.addListener('gliaWidgetsUnreadMessageCountChanged', (info) => {
             const count = info.count;
             if (count !== this.unreadMessageCount) {
                 this.unreadMessageCountCallbacks.forEach((callback) => callback(count));
                 this.unreadMessageCount = count;
             }
+        });
+        GliaSdkIonicPlugin.addListener('gliaWidgetsTokenExpired', () => {
+            this.isTokenExpired = true;
+            this.tokenExpiredCallbacks.forEach((callback) => callback());
         });
     }
     async configure(configuration) {
@@ -32,9 +39,6 @@ class GliaSdkImpl {
     async subscribeToPushNotificationTypes(options) {
         return GliaSdkIonicPlugin.subscribeToPushNotificationTypes(options);
     }
-    async presentEntryWidget() {
-        return GliaSdkIonicPlugin.presentEntryWidget();
-    }
     async showEntryWidget(options) {
         return GliaSdkIonicPlugin.showEntryWidget(options);
     }
@@ -42,40 +46,23 @@ class GliaSdkImpl {
         return GliaSdkIonicPlugin.hideEntryWidget();
     }
     async startChat(options) {
-        if (options) {
-            options.useOptions = true;
-        }
         return GliaSdkIonicPlugin.startChat(options);
     }
     async startAudio(options) {
-        if (options) {
-            options.useOptions = true;
-        }
         return GliaSdkIonicPlugin.startAudio(options);
     }
     async startVideo(options) {
-        if (options) {
-            options.useOptions = true;
-        }
         return GliaSdkIonicPlugin.startVideo(options);
-    }
-    async startSecureConversation() {
-        return GliaSdkIonicPlugin.startSecureConversation();
     }
     async startSecureMessaging(options) {
         return GliaSdkIonicPlugin.startSecureMessaging(options);
     }
-    async clearVisitorSession() {
-        return GliaSdkIonicPlugin.clearVisitorSession();
-    }
-    async listQueues() {
-        return GliaSdkIonicPlugin.listQueues();
+    async clearVisitorData() {
+        await GliaSdkIonicPlugin.clearVisitorData();
+        this.isTokenExpired = false;
     }
     async getQueues() {
         return GliaSdkIonicPlugin.getQueues();
-    }
-    async showVisitorCodeViewController() {
-        return GliaSdkIonicPlugin.showVisitorCodeViewController();
     }
     async showVisitorCode() {
         return GliaSdkIonicPlugin.showVisitorCode();
@@ -84,17 +71,20 @@ class GliaSdkImpl {
         return GliaSdkIonicPlugin.hideVisitorCode();
     }
     async authenticate(options) {
-        return GliaSdkIonicPlugin.authenticate(options);
+        await GliaSdkIonicPlugin.authenticate(options);
+        this.isTokenExpired = false;
     }
     async deauthenticate(options) {
-        return GliaSdkIonicPlugin.deauthenticate(options);
+        await GliaSdkIonicPlugin.deauthenticate(options);
+        this.isTokenExpired = false;
     }
     async isAuthenticated() {
         const result = await GliaSdkIonicPlugin.isAuthenticatedInternal();
         return result.isAuthenticated;
     }
     async refreshAuthentication(options) {
-        return GliaSdkIonicPlugin.refreshAuthentication(options);
+        await GliaSdkIonicPlugin.refreshAuthentication(options);
+        this.isTokenExpired = false;
     }
     async pauseLiveObservation() {
         return GliaSdkIonicPlugin.pauseLiveObservation();
@@ -119,6 +109,15 @@ class GliaSdkImpl {
     }
     unsubscribeFromUnreadMessageCount(callback) {
         this.unreadMessageCountCallbacks.delete(callback);
+    }
+    subscribeToTokenExpired(callback) {
+        if (this.isTokenExpired) {
+            callback();
+        }
+        this.tokenExpiredCallbacks.add(callback);
+    }
+    unsubscribeFromTokenExpired(callback) {
+        this.tokenExpiredCallbacks.delete(callback);
     }
 }
 

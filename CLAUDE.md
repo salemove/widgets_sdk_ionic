@@ -63,9 +63,12 @@ example-app/                  Vite test app, not published
 Key non-obvious transforms in `glia-sdk.ts`:
 
 - **`uiUnifiedConfig`** — if it's a JS object, it's `JSON.stringify`'d before calling native (native expects a string).
-- **`useOptions: true` sentinel** — `startChat`, `startAudio`, `startVideo`, and `showEntryWidget` inject `useOptions: true` into the options object before calling native. The native side uses this flag to decide whether to use the call's `queueIds` or fall back to the `queueIds` captured at `configure()` time. Never remove this flag when editing those methods.
 - **Primitive return unwrapping** — Capacitor can't resolve a promise with a bare primitive. Methods that return one use a wrapper object on the native side (e.g., `{ isAuthenticated: bool }`) and unwrap it in `GliaSdkImpl` (e.g., `isAuthenticatedInternal()` → `.isAuthenticated`).
 - **Unread message count** — a single native listener for `gliaWidgetsUnreadMessageCountChanged` is registered in the `GliaSdkImpl` constructor and fans out to a JS `Set` of callbacks. `subscribeToUnreadMessageCount` / `unsubscribeFromUnreadMessageCount` are JS-only; there are no corresponding native plugin methods.
+
+**Queue ID** — `showEntryWidget`, `startChat`, `startAudio`, `startVideo` and `startSecureMessaging` pass their options to native unchanged. Both native layers read one optional `queueId` with `call.getString("queueId")` and pass it to `getEntryWidget` / `getEngagementLauncher`. Without one, the SDK uses the site's default queue. A `queueId` that is not a string counts as absent, because Capacitor's `call.getString` returns nil/null for non-string values on both platforms.
+
+**Token expired subscription** — native 4.0.0 keeps an authenticated visitor whose JWT expired and calls one process-wide handler (`setTokenExpiredHandler` on iOS, `setTokenExpiredListener` on Android) instead of logging the visitor out. Both platforms set it when `configure()` succeeds, through an `Authentication` obtained only for that, so it does not depend on `authenticate()`, and emit `gliaWidgetsTokenExpired`. On Android, getting an `Authentication` sets its behavior in the Core SDK, so `GliaSdk.java` passes the behavior of the last `authenticate()` call, and the Core SDK creates the object that holds the listener when it is initialized, so it is set after every successful `configure()`. The Android listener catches exceptions, because the Widgets SDK rethrows one from the listener on the main thread. Only iOS calls a handler that is set after the expiry, so `GliaSdkImpl` remembers the expiry and calls a callback subscribed later right away, on both platforms. It forgets the expiry when `authenticate()`, `refreshAuthentication()`, `deauthenticate()` or `clearVisitorData()` resolves. The native SDKs keep the authenticated session in memory only, so a relaunched app has an anonymous visitor until it calls `authenticate()` again. Without an `Authentication` from `authenticate()`, `refreshAuthentication()` gets one with the behavior of the last `authenticate()` call (`forbiddenDuringEngagement` without one), and the native SDK rejects the refresh of an anonymous visitor. The JS listener is registered once in the constructor, like the unread message count one, and the API names match the React Native SDK.
 
 ### iOS (`ios/Sources/GliaSdkPlugin/`)
 
@@ -124,7 +127,7 @@ After creating it: `npm run build` (root) → `cd example-app && npm install --l
 
 ## Adding a new public API method
 
-Changes are required in 6 files across 3 languages. Missing any one breaks the method silently or at runtime.
+Changes are required in 6 files across 3 languages. Missing any one breaks the method silently or at runtime. The `check-plugin-methods` job in `run-tests.yml` fails when a method that `src/glia-sdk.ts` calls on `GliaSdkIonicPlugin` is missing from iOS `pluginMethods` or from Android's `@PluginMethod` methods. Native method names must therefore match the JS call exactly, including `Internal` suffixes such as `isAuthenticatedInternal`.
 
 1. **`src/definitions.ts`** — add to the `GliaSdk` interface. The `docgen` step (`npm run build`) only picks up types reachable from this interface; new types must be referenced here.
 2. **`src/glia-sdk.ts`** — implement in `GliaSdkImpl`, call through to `GliaSdkIonicPlugin`. If the method returns a primitive, use a wrapper object and unwrap the result (see `isAuthenticated` / `isAuthenticatedInternal` as the pattern).
@@ -141,7 +144,7 @@ The unread message count is the reference implementation. The pattern:
 
 ## Conventions
 
-**Deprecated method aliases** — every deprecated method simply delegates to its replacement without any branching. When adding a new method that supersedes an old one, keep the old method as a one-liner delegate and mark it `@Deprecated` / `@deprecated`. Never duplicate logic.
+**Deprecated method aliases** — every deprecated method simply delegates to its replacement without any branching. When adding a new method that supersedes an old one, keep the old method as a one-liner delegate and mark it `@Deprecated` / `@deprecated`. Never duplicate logic. Major releases remove deprecated aliases. A method whose replacement changes behavior is removed, not aliased: 4.0.0 removed `clearVisitorSession`, because `clearVisitorData` also de-authenticates the visitor and ends the engagement without a survey.
 
 **Pre-commit secret scan** — `.git-hooks/pre-commit` runs the company gitleaks hook from `~/.git-hooks` if present, and otherwise scans staged changes with gitleaks and trufflehog itself. It is not enabled automatically; to use it, run `git config core.hooksPath .git-hooks`.
 
