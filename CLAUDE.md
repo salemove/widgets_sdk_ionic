@@ -150,4 +150,6 @@ The unread message count is the reference implementation. The pattern:
 
 **Pre-commit secret scan** — `.git-hooks/pre-commit` runs the company gitleaks hook from `~/.git-hooks` if present, and otherwise scans staged changes with gitleaks and trufflehog itself. It is not enabled automatically; to use it, run `git config core.hooksPath .git-hooks`.
 
+**`plist` override** — `package.json` and `example-app/package.json` override `plist` to `^6.0.1`, because `@capacitor/cli`, `native-run` and `simple-plist` still ask for `plist` 3.x, which `npm audit` reports for GHSA-rwwr-mcmf-whxp. `plist` 5 and later are ES modules only, so these CommonJS tools load it through Node's `require()` of ES modules: Node 22.12 or later. Remove both overrides when `@capacitor/cli` and its dependencies ask for `plist` 5.0.1 or later themselves.
+
 **Version PRs** — all CI workflows that bump native SDK versions or the project version open PRs targeting the `development` branch, not `master`.

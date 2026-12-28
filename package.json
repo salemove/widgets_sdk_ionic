@@ -59,7 +59,7 @@
   },
   "devDependencies": {
     "@capacitor/android": "^8.5.3",
-    "@capacitor/cli": "^8.1.0",
+    "@capacitor/cli": "^8.7.1",
     "@capacitor/core": "^8.5.3",
     "@capacitor/docgen": "^0.2.2",
     "@capacitor/ios": "^8.5.3",
@@ -76,6 +76,9 @@
   },
   "peerDependencies": {
     "@capacitor/core": ">=8.0.0"
+  },
+  "overrides": {
+    "plist": "^6.0.1"
   },
   "prettier": "@ionic/prettier-config",
   "swiftlint": "@ionic/swiftlint-config",
