@@ -23,6 +23,7 @@ jobs:
 
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
         with:
+          persist-credentials: false
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -33,14 +34,24 @@ jobs:
           registry-url: 'https://npm.pkg.github.com'
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94  # v1.336.0
+        uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0  # v1.342.0
         with:
-          ruby-version: 3.2
+          ruby-version: '3.4'
           bundler-cache: true
           working-directory: example-app
 
+      # The podspec vendors the binary targets of the ios-sdk-widgets release, and Package.swift pins the same release.
       - name: Update Glia iOS Widgets SDK version
-        run: sed -i '' "s/s.dependency 'GliaWidgets', '.*'/s.dependency 'GliaWidgets', '${{ github.event.inputs.version }}'/" GliaWidgetsIonic.podspec
+        env:
+          IOS_SDK_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          [[ "$IOS_SDK_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::Invalid version: $IOS_SDK_VERSION"; exit 1; }
+          curl -fsSL --connect-timeout 30 --max-time 120 -o "$RUNNER_TEMP/Package.swift" \
+            "https://raw.githubusercontent.com/salemove/ios-sdk-widgets/${IOS_SDK_VERSION}/Package.swift" \
+            || { echo "::error::Could not download Package.swift for ios-sdk-widgets ${IOS_SDK_VERSION}. Is the version released?"; exit 1; }
+          ruby .github/scripts/write_glia_widgets_sdk_binaries.rb "$RUNNER_TEMP/Package.swift" "$IOS_SDK_VERSION"
+          sed -i '' 's|\(salemove/ios-sdk-widgets", exact: "\)[^"]*"|\1'"$IOS_SDK_VERSION"'"|' Package.swift
+          grep -qF 'salemove/ios-sdk-widgets", exact: "'"$IOS_SDK_VERSION"'"' Package.swift
 
       - name: Install dependencies
         run: |-
@@ -53,7 +64,7 @@ jobs:
           cd example-app
           bundle install
           cd ios/App
-          bundle exec pod update GliaWidgets
+          bundle exec pod install
 
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676  # v7.0.11

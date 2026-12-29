@@ -25,12 +25,6 @@ public class GliaSdkPlugin extends Plugin {
         implementation.configure(call, getActivity());
     }
 
-    @Deprecated
-    @PluginMethod
-    public void presentEntryWidget(PluginCall call) {
-        implementation.presentEntryWidget(call, getActivity());
-    }
-
     @PluginMethod
     public void showEntryWidget(PluginCall call) {
         implementation.showEntryWidget(call, getActivity());
@@ -56,37 +50,19 @@ public class GliaSdkPlugin extends Plugin {
         implementation.startVideo(call, getActivity());
     }
 
-    @Deprecated
-    @PluginMethod
-    public void startSecureConversation(PluginCall call) {
-        implementation.startSecureConversation(call, getActivity());
-    }
-
     @PluginMethod
     public void startSecureMessaging(PluginCall call) {
         implementation.startSecureMessaging(call, getActivity());
     }
 
     @PluginMethod
-    public void clearVisitorSession(PluginCall call) {
-        implementation.clearVisitorSession(call);
-    }
-
-    @Deprecated
-    @PluginMethod
-    public void listQueues(PluginCall call) {
-        implementation.listQueues(call);
+    public void clearVisitorData(PluginCall call) {
+        implementation.clearVisitorData(call);
     }
 
     @PluginMethod
     public void getQueues(PluginCall call) {
         implementation.getQueues(call);
-    }
-
-    @Deprecated
-    @PluginMethod
-    public void showVisitorCodeViewController(PluginCall call) {
-        implementation.showVisitorCode(call);
     }
 
     @PluginMethod

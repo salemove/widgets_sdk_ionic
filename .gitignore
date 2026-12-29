@@ -5,6 +5,8 @@ environment.ts
 
 # iOS files
 Pods
+# Glia SDK xcframeworks the podspec downloads
+glia-sdk-frameworks/
 Package.resolved
 Build
 xcuserdata

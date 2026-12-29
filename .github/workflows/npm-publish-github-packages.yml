@@ -24,15 +24,19 @@ jobs:
           registry-url: 'https://npm.pkg.github.com'
 
       - name: Authenticate to GitHub Packages
-        run: echo "//npm.pkg.github.com/:_authToken=${{ secrets.GITHUB_TOKEN }}" > ~/.npmrc
+        env:
+          GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "//npm.pkg.github.com/:_authToken=$GH_PACKAGES_TOKEN" > ~/.npmrc
 
       - name: Check package version
         id: version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
           RELEASE_VERSION=$(npm pkg get version | tr -d '"')
-          if [ "${RELEASE_VERSION}" != "${{ github.event.inputs.version }}" ]; then
+          if [ "${RELEASE_VERSION}" != "${INPUT_VERSION}" ]; then
             echo "Provided version does not match package version."
-            echo "package.json version: ${RELEASE_VERSION}, input version: ${{ github.event.inputs.version }}"
+            echo "package.json version: ${RELEASE_VERSION}, input version: ${INPUT_VERSION}"
             exit 1
           else
             echo "Package version is correct: ${RELEASE_VERSION}"
@@ -53,8 +57,10 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Create Git tag
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.release_version }}
         run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git tag ${{ steps.version.outputs.release_version }} -m "v ${{ steps.version.outputs.release_version }}"
-          git push origin ${{ steps.version.outputs.release_version }}
+          git tag "$RELEASE_VERSION" -m "v $RELEASE_VERSION"
+          git push origin "$RELEASE_VERSION"
